@@ -1,0 +1,13 @@
+[
+  {"name":"SpyderChecker24", "color":"#000000", "text":"#ffffff", "role":"ref", "ideal":null, "_source":"self-calibrating 24-patch; no single ideal (fit_spyder_multivariate)"},
+  {"name":"WhiBal (Full)",   "color":"#d3d3d3", "text":"#111111", "role":"ref", "ideal":null, "_source":"whole card (black+white+grey); no single ideal"},
+  {"name":"WhiBal (Gray)",   "color":"#d3d3d3", "text":"#111111", "role":"ref", "ideal":[182,182,182], "_source":"WhiBal G6 spec PDF: L*>74 a*<0.5 b*<0.5 (bound). 182 = L*74. grey confirmed by user."},
+  {"name":"WhiBal (Black)",  "color":"#000000", "text":"#ffffff", "role":"ref", "ideal":[14,14,14], "_source":"WhiBal G6 spec: L*<4 a*<0.5 b*<1.5 (bound). 14 = L*4."},
+  {"name":"WhiBal (White)",  "color":"#ffffff", "text":"#111111", "role":"ref", "ideal":[240,240,240], "_source":"WhiBal G6 spec: L*>94 a*<1.5 b*<1.0 (bound). 240 = L*94."},
+  {"name":"Yellow Postit",   "color":"#ffe600", "text":"#111111", "role":"ref", "ideal":[250,242,161], "_source":"Post-it yellow (assumed)"},
+  {"name":"Printer paper",   "color":"#ffffff", "text":"#111111", "role":"ref", "ideal":[241,241,241], "_source":"assumed bright white paper. paper L*a*b* varies: L* 90-98, a* -1..+1, b* -4 (blue-white OBA)..+5 (cream); common L*~96 a*~-0.5 b*~-1.5."},
+  {"name":"18% Gray",        "color":"#4a4a4a", "text":"#ffffff", "role":"ref", "ideal":[118,118,118], "calibrated_ideal":[150,150,150], "_source":"Macolink 18% grey card (3.35x2.2in, no certification found) -> assume 18% reflectance = 118. calibrated 150 not supported."},
+  {"name":"Spyder Grey",     "color":"#8a8a8a", "text":"#ffffff", "role":"ref", "ideal":[187,187,187], "_source":"SpyderCheckr back large grey patch; ASSUMED 50% reflectance (L*76 -> sRGB 187). '50% gray' per Datacolor. Confirm exact value with spectrophotometer; if it meant Munsell V5 (~20% reflectance) ideal would be ~123."},
+  {"name":"Munsell 7.5 YR",  "color":"#e67e22", "text":"#111111", "role":"ref", "ideal":null},
+  {"name":"Soil",            "color":"#c8a87c", "text":"#111111", "role":"soil", "ideal":null}
+]

@@ -1,0 +1,1335 @@
+<!--
+Copyright © 2026 Terraso
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see https://www.gnu.org/licenses/.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soil and Reference ROI</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1a1a1a; background: #f4f4f4;
+         display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .titleRow { display: flex; align-items: center; gap: 11px; position: relative; }
+  .titleRow .spacer { flex: 1; }
+  #helpBtn { width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.7);
+             background: transparent; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; line-height: 1;
+             padding: 0; flex-shrink: 0; align-self: center; }
+  #helpBtn:hover { background: rgba(255,255,255,.22); }
+  header { background: #205d3b; color: #fff; padding: 10px 14px; position: relative; z-index: 60; }
+  header h1 { font-size: 16px; margin: 0 0 8px; }
+  #tools { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .tool { padding: 7px 11px; border: 2px solid rgba(0,0,0,.25); border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .tool.active { border-color: #fff; border-width: 3px; }
+  .tool u { text-decoration: underline; font-weight: 800; }
+  .sep { width: 1px; height: 24px; background: rgba(255,255,255,.4); margin: 0 4px; }
+  .actions { display: flex; gap: 7px; position: relative; }
+  #menuBtn { font-size: 15px; line-height: 1; padding: 6px 12px; }
+  .menu { position: absolute; top: calc(100% + 6px); right: 0; min-width: 196px; padding: 5px;
+          background: #fff; border: 1px solid #d5d5d5; border-radius: 8px;
+          box-shadow: 0 8px 24px rgba(0,0,0,.22); display: none; z-index: 80; }
+  .menu.open { display: block; }
+  .menu button { display: block; width: 100%; text-align: left; padding: 8px 11px; border: none;
+                 background: none; cursor: pointer; font-size: 12px; border-radius: 5px; color: #1a1a1a; }
+  .menu button:hover { background: #eef4ef; }
+  .menu hr { border: none; border-top: 1px solid #eee; margin: 5px 0; }
+  button.act { padding: 7px 11px; border-radius: 5px; border: 1px solid #fff; background: #fff; color: #205d3b; cursor: pointer; font-size: 12px; font-weight: 600; }
+  button.act.alt { background: transparent; color: #fff; }
+  .bar { padding: 7px 14px; background: #fff; border-bottom: 1px solid #ddd; font-size: 12px; color: #555; }
+  main { display: flex; flex: 1; min-height: 0; }   /* fills whatever the header leaves */
+  /* flex column: the filter checkboxes stay pinned at the top, only the photo
+     list scrolls, so they are reachable however far down you have scrolled */
+  #sidebar { width: 250px; background: #fff; border-right: 1px solid #ddd; flex-shrink: 0;
+             display: flex; flex-direction: column; overflow: hidden; }
+  #photoList { flex: 1 1 auto; overflow-y: auto; }
+  .item { padding: 7px 10px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 11px; }
+  .item:hover { background: #f0f7f2; }
+  .item.active { background: #205d3b; color: #fff; }
+  .item .pid { font-weight: 600; }
+  .item .meta { opacity: .8; }
+  .filter { padding: 7px 10px; border-bottom: 1px solid #ddd; background: #fafafa; flex: 0 0 auto; }
+  .filter label { display: block; font-size: 11px; margin: 2px 0; cursor: pointer; }
+  .fn { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; color: #2a7;
+        margin-top: 3px; cursor: copy; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fn:hover { text-decoration: underline; }
+  .fncopy { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; background: #f0f4f8;
+            padding: 2px 7px; border-radius: 4px; cursor: copy; max-width: 460px; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+  .fncopy:hover { background: #e2ecf5; }
+  .rev { background:#e67e22; color:#fff; padding:1px 5px; border-radius:3px; font-size:9px; font-weight:700; }
+  .xrev { background:#c0392b; color:#fff; border:none; border-radius:3px; padding:1px 6px; cursor:pointer; font-size:10px; margin-left:3px; }
+  .xrev:hover { background:#992d22; }
+  #stage { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 0; position: relative; background: #2b2b2b; }
+  #zoombar { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 5px;
+             background: rgba(20,20,20,.72); border: 1px solid rgba(255,255,255,.22); border-radius: 8px;
+             padding: 5px 8px; z-index: 5; }
+  #zoombar button { min-width: 24px; height: 22px; border: 1px solid rgba(255,255,255,.35); border-radius: 5px;
+                    background: rgba(255,255,255,.12); color: #fff; cursor: pointer; font-size: 13px;
+                    line-height: 1; font-weight: 700; padding: 0 6px; }
+  #zoombar button:hover { background: rgba(255,255,255,.28); }
+  #zoomLbl { color: #fff; font-size: 11px; font-weight: 700; min-width: 40px; text-align: center; }
+  .zhint { color: rgba(255,255,255,.62); font-size: 10px; margin-left: 4px; white-space: nowrap; }
+  canvas { border: 1px solid #ccc; background: #eee; display: block; cursor: crosshair; }
+  /* Always present and fixed-height: it must never appear mid-draw and push the
+     canvas under the cursor. Groups scroll sideways instead of wrapping. */
+  #attrpanel { display: flex; align-items: center; gap: 14px; padding: 7px 14px; background: #fffbe6; border-bottom: 1px solid #e6d9a0; font-size: 12px; height: 44px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+  #attrpanel .grp { flex-shrink: 0; }
+  /* Own row under the buttons, ALWAYS the same height. It must never reflow the
+     button row above it (which flex align-items:center would otherwise shift). */
+  #subrow{display:flex;align-items:center;gap:6px;height:40px;margin-top:6px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap}
+  .subbar{display:flex;align-items:center;gap:6px;padding:5px 9px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:8px;font-size:12px;flex-shrink:0}
+  .subbar .stool{padding:4px 10px;border:2px solid rgba(255,255,255,.5);border-radius:5px;cursor:pointer;font-size:11px;font-weight:700}
+  .subbar .stool.active{border-color:#fff;background:rgba(255,255,255,.28)}
+  .subbar .stool.act{background:rgba(255,255,255,.92);color:#205d3b;border-color:rgba(255,255,255,.9)}
+  .subbar .stool.act:hover{background:#fff}
+  .subbar .slab{opacity:.85;font-weight:700;margin-right:2px}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100}
+  .modal-overlay[hidden]{display:none}
+  .modal{background:#fff;border-radius:12px;max-width:680px;width:calc(100% - 48px);max-height:82vh;overflow:auto;
+         padding:22px 26px;box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:13px;line-height:1.55}
+  .modal h2{margin:0 0 10px;font-size:17px}
+  .modal h3{margin:15px 0 3px;font-size:11px;color:#205d3b;text-transform:uppercase;letter-spacing:.05em}
+  .modal ul{margin:3px 0 0;padding-left:19px}
+  .modal .close{margin-top:18px;padding:9px 24px;border:none;border-radius:6px;background:#205d3b;color:#fff;
+                font-size:13px;font-weight:600;cursor:pointer}
+  .modal .wnote{margin:14px 0 0;font-size:12px;color:#666;background:#f5f5f5;padding:10px 12px;border-radius:6px}
+  .tagopts{list-style:none;padding-left:0;margin:6px 0}
+  .tagopts li{margin:6px 0;font-size:12px}
+  .tagopts label{cursor:pointer;display:block}
+  .tagopts .hint{color:#777;font-size:11px;margin-left:20px;display:block}
+  .modalrow{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  .modal .close.alt{background:#999}
+  .modal code{background:#eef0f2;padding:1px 5px;border-radius:4px;font-size:12px}
+  #attrpanel .grp { display: flex; align-items: center; gap: 5px; }
+  #attrpanel .grp > span { color: #7a6a2a; font-weight: 600; }
+  #attrpanel select, #attrpanel .seg { font-size: 12px; padding: 3px 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  #attrpanel .seg button { font-size: 11px; padding: 3px 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; border-radius: 3px; }
+  #attrpanel .seg button.on { background: #205d3b; color: #fff; border-color: #205d3b; }
+  #attrpanel .warn { color: #b34; font-weight: 700; }
+  .munbar{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;background:#eef4ff;border:1px solid #b9d0f0;border-radius:8px;font-size:12px;flex-wrap:wrap;box-sizing:border-box}
+  .munbar select{font-size:12px;padding:2px 5px;border:1px solid #9ab;border-radius:5px;background:#fff}
+  .munlab{color:#245;font-weight:700}.munsep{color:#456;font-weight:700}
+  .munchk{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+</style>
+</head>
+<body>
+<div id="loadBanner" style="display:none; background:#c0392b; color:#fff; padding:10px 14px; font:600 14px/1.4 -apple-system,sans-serif;"></div>
+<header>
+  <div class="titleRow">
+    <h1>Soil and Reference ROI</h1>
+    <button id="helpBtn" title="How to use this tool">?</button>
+    <span class="spacer"></span>
+    <button class="act" id="menuBtn" title="more actions" aria-haspopup="true">&#9776;</button>
+    <div class="menu" id="actionMenu">
+      <button data-act="clearAll">Clear all</button>
+      <button data-act="copyPrev">Copy prev</button>
+      <hr>
+      <button data-act="tagAll">Autotag</button>
+      <hr>
+      <button data-act="save">Save</button>
+      <button data-act="load">Load</button>
+      <button data-act="connect">Connect data folder</button>
+    </div>
+  </div>
+  <div id="tools"></div>
+  <div id="subrow"></div>
+</header>
+<div class="modal-overlay" id="helpModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to use this tool</h2>
+
+    <h3>Keys</h3>
+    <ul>
+      <li><b>1</b> Soil &middot; <b>2</b> WhiBal &middot; <b>3</b> Printer &middot; <b>4</b> 18% Grey &middot; <b>5</b> SpyderChecker &middot; <b>6</b> Post-it &middot; <b>7</b> Munsell</li>
+      <li>Patches &mdash; WhiBal <b>q</b> Full &middot; <b>w</b> Gray &middot; <b>e</b> Black &middot; <b>r</b> White; SpyderChecker <b>a</b> 24 colour &middot; <b>b</b> grey</li>
+      <li><b>&larr;</b> / <b>&rarr;</b> previous / next photo &middot; <b>Delete</b> remove the selected ROI</li>
+    </ul>
+
+    <h3>Zoom &amp; pan</h3>
+    <ul>
+      <li><b>Scroll</b> (or <b>+</b> / <b>&minus;</b>) zooms about the cursor &middot; <b>0</b> or the <b>fit</b> button shows the whole photo</li>
+      <li>Pan by holding <b>Space</b> and dragging, or with the middle mouse button</li>
+      <li>Zoom in before nudging a small chip box &mdash; the corner grab radius is a fixed size on screen, so the corners separate as you zoom</li>
+      <li>Both the zoom <b>and</b> the part of the photo you are looking at carry over to the next photo &mdash; zoomed in on the top of one stays zoomed in on the top of the next</li>
+      <li><b>0</b> or the <b>fit</b> button shows the whole photo again</li>
+    </ul>
+
+    <h3>Drawing</h3>
+    <ul>
+      <li>Drag = rectangle &middot; <b>hold Shift = square</b></li>
+      <li>Drag any corner afterwards to fit perspective</li>
+      <li>Click an ROI to select it and edit its tags in the yellow bar</li>
+      <li>The nearest corner wins when corners are close together &mdash; no need to aim perfectly</li>
+    </ul>
+
+    <h3>Reference cards</h3>
+    <ul>
+      <li>One ROI per card &mdash; draw each card (e.g. one in sun, one in shade) and set its <b>light</b></li>
+      <li>Drawing an exact same-type + same-tag card replaces it</li>
+    </ul>
+
+    <h3>Soil</h3>
+    <ul>
+      <li>One ROI per sample &mdash; draw it, then set its <b>sample / state / light</b> in the yellow bar</li>
+    </ul>
+
+    <h3>Munsell chips</h3>
+    <ul>
+      <li>Pick the chip in the submenu, or check <b>Auto-advance</b> to step through the chart in order (starts at 8/1)</li>
+      <li>Auto-advance moves on when you release the mouse</li>
+      <li>With a chip selected, the whole-sheet ROI is not clickable &mdash; so it can&rsquo;t block the chip you&rsquo;re tagging</li>
+    </ul>
+
+    <h3>Auto-tag</h3>
+    <ul>
+      <li>Two detectors: <b>WhiBal</b> (the reference cards) and <b>Munsell</b> (the chart chips)</li>
+      <li><b>WhiBal &rarr; Auto-tag</b> replaces this photo&rsquo;s WhiBal ROIs; <b>Munsell &rarr; Auto-tag</b> places the chip ROIs</li>
+      <li>Per photo: the <b>WhiBal</b> and <b>Munsell</b> submenus each have an <b>Auto-tag</b> button</li>
+      <li>Every photo: the <b>&#9776;</b> menu&rsquo;s <b>Autotag</b> opens a dialog to choose the
+          detectors and whether to override existing tags</li>
+      <li>Needs the data folder connected and the worker running: <code>make autotag-watch</code></li>
+      <li>Bulk: <code>make autotag-munsell</code> (chips) or <code>make autotag</code> (cards)</li>
+      <li><code>make autotag-fill</code> is non-destructive &mdash; only adds ROIs that are missing</li>
+      <li><code>make flag-munsell-missing</code> flags photos with a sheet but no chips &mdash; the ones nobody has placed yet</li>
+    </ul>
+
+    <h3>Review</h3>
+    <ul>
+      <li><span class="rev">REVIEW</span> photos stay visible even when filtering; press <b>x</b> on one to clear the tag (updates the manifest)</li>
+      <li>The <b>hide already-annotated</b> and <b>only REVIEW</b> checkboxes stay pinned at the top of the list &mdash; they never scroll away</li>
+    </ul>
+
+    <button class="close" id="helpOk">OK</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="workerModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="workerTitle">
+    <h2 id="workerTitle">Start the auto-tag worker</h2>
+    <p>Auto-tagging runs as a background process &mdash; a web page can&rsquo;t run the
+       image-processing code itself. Nothing is listening right now, so nothing was tagged.</p>
+
+    <h3>Start it</h3>
+    <ul>
+      <li>Open a terminal in the project&rsquo;s <code>Soil Color/eval</code> folder</li>
+      <li>Run <code>make autotag-watch</code></li>
+      <li>Leave that terminal open, then run the auto-tag again</li>
+    </ul>
+
+    <h3>No terminal available? Use these instead</h3>
+    <ul>
+      <li><code>make autotag</code> / <code>make autotag-fill</code> &mdash; every photo, WhiBal cards (fill only adds what is missing)</li>
+      <li><code>make autotag-munsell</code> &mdash; every photo, Munsell chips</li>
+      <li><code>make autotag-one FILE=&lt;filename&gt;</code> &mdash; just this photo (WhiBal)</li>
+      <li><code>make flag-munsell-missing</code> &mdash; flag photos with a sheet but no chips</li>
+    </ul>
+
+    <p class="wnote">The worker watches <code>data/autotag-request.json</code> and answers in
+       <code>data/autotag-status.json</code>. If you run the commands manually, click
+       <b>Load</b> afterwards to pick up the new ROIs.</p>
+
+    <button class="close" id="workerOk">OK</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tagAllModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tagAllTitle">
+    <h2 id="tagAllTitle">Auto-tag all photos</h2>
+    <p>Runs the selected detectors over <b>every photo in the manifest</b>. This takes a
+       while &mdash; progress shows in the status bar. A backup of both data files is
+       written first.</p>
+
+    <h3>Detectors</h3>
+    <ul class="tagopts">
+      <li><label><input type="checkbox" id="taWhibal" checked> <b>WhiBal</b></label>
+        <span class="hint">the reference cards</span></li>
+      <li><label><input type="checkbox" id="taMunsell" checked> <b>Munsell sheets</b></label>
+        <span class="hint">the chart chips</span></li>
+    </ul>
+
+    <h3>Options</h3>
+    <ul class="tagopts">
+      <li><label><input type="checkbox" id="taOverride"> <b>override existing</b></label>
+        <span class="hint">Clear the selected detectors&rsquo; own ROIs on each photo and
+          re-detect them. Only those ROIs are cleared &mdash; the Munsell sheet outline,
+          the other cards and every soil ROI are untouched.<br>
+          <b>Unchecked (default) = non-destructive:</b> only add tags where the photo has
+          none yet.</span></li>
+    </ul>
+
+    <p class="wnote" id="taSummary"></p>
+
+    <div class="modalrow">
+      <button class="close alt" id="tagAllCancel">Cancel</button>
+      <button class="close" id="tagAllGo">Go</button>
+    </div>
+  </div>
+</div>
+<div id="attrpanel">
+  <div class="grp" id="attrFileGrp"><span>File</span>
+    <code id="attrFile" class="fncopy" title="click to copy the filename">&hellip;</code></div>
+  <div class="grp"><span id="attrTitle">ROI</span></div>
+  <div class="grp" id="attrSampleGrp"><span>Sample</span><select id="attrSample"></select></div>
+  <div class="grp" id="attrStateGrp"><span>State</span><span class="seg" id="attrState"><button data-v="Dry">Dry</button><button data-v="Wet">Wet</button><button data-v="">—</button></span></div>
+  <div class="grp" id="attrChipGrp"><span>Chip</span>
+    <select id="attrChipValue"></select><span style="font-weight:700">/</span><select id="attrChipChroma"></select>
+    <span class="warn" id="attrChipWarn"></span></div>
+  <div class="grp"><span>Light</span><span class="seg" id="attrLight"><button data-v="Direct">Sun</button><button data-v="Shade">Shade</button><button data-v="">—</button></span></div>
+  <div class="grp" id="attrWarn"></div>
+</div>
+<main>
+  <div id="sidebar"></div>
+  <div id="stage"><canvas id="canvas"></canvas>
+    <div id="zoombar">
+      <button id="zoomOut" title="zoom out (&minus;)">&minus;</button>
+      <button id="zoomIn" title="zoom in (+)">+</button>
+      <button id="zoomFit" title="fit the whole photo (0)">fit</button>
+      <span id="zoomLbl">100%</span>
+      <span class="zhint">scroll = zoom &middot; Space+drag = pan</span>
+    </div>
+  </div>
+</main>
+<script>
+const PHOTOS = __PHOTOS__;
+const MANIFEST = __MANIFEST__;
+const ROI_TYPES = __ROI_TYPES__;
+const typeByName = Object.fromEntries(ROI_TYPES.map(t => [t.name, t]));
+
+// Hotkeys: number keys (and 'm' for Munsell) select the active tool so you can draw
+// without reaching for the mouse. Shown on each tool button.
+// Tool bar = one button per CARD; a card with several patches gets a submenu.
+// Number keys 1..6 pick the group, the group's own keys pick a patch directly.
+const TOOL_GROUPS = [
+  { key: '1', label: 'Soil',          items: [{ name: 'Soil', short: 'Soil' }] },
+  { sep: true },
+  { key: '2', label: 'WhiBal',        items: [
+      { name: 'WhiBal (Full)',  short: 'Full',  key: 'q', isDefault: true },
+      { name: 'WhiBal (Gray)',  short: 'Gray',  key: 'w' },
+      { name: 'WhiBal (Black)', short: 'Black', key: 'e' },
+      { name: 'WhiBal (White)', short: 'White', key: 'r' },
+      { name: '__autotag__', short: 'Auto-tag', isAction: true }] },
+  { key: '3', label: 'Printer',       items: [{ name: 'Printer paper', short: 'Printer' }] },
+  { key: '4', label: '18% Grey',      items: [{ name: '18% Gray', short: '18% Grey' }] },
+  { key: '5', label: 'SpyderChecker', items: [
+      { name: 'SpyderChecker24', short: '24 colour', key: 'a', isDefault: true },
+      { name: 'Spyder Grey',     short: 'grey',      key: 'b' }] },
+  { key: '6', label: 'Post-it',       items: [{ name: 'Yellow Postit', short: 'Post-it' }] },
+  { key: '7', label: 'Munsell',       items: [{ name: 'Munsell 7.5 YR', short: 'Munsell' }], mun: true },
+];
+const HOTKEYS = {};
+TOOL_GROUPS.forEach(g => {
+  if (g.sep) return;
+  HOTKEYS[g.key] = (g.items.find(i => i.isDefault) || g.items[0]).name;
+  g.items.forEach(i => { if (i.key) HOTKEYS[i.key] = i.name; });
+});
+const GROUP_OF = {};
+TOOL_GROUPS.forEach((g, gi) => { if (!g.sep) g.items.forEach(i => { GROUP_OF[i.name] = gi; }); });
+
+let annotations = __ANNOTATIONS__;   // embedded last-saved state so the tool starts populated (not blank)
+const dirty = new Set();             // photos edited since load; these keep your live version on connect
+function markDirty() { const p = current(); if (p) dirty.add(key(p)); }
+let hideAnnotated = false;
+let onlyReview = false;   // narrow the sidebar to photos awaiting review
+let currentIndex = -1;
+let activeType = ROI_TYPES[0].name;
+
+// Official Munsell Soil-Color Chart 7.5YR page: 35 chips, filled LEFT->RIGHT,
+// TOP->BOTTOM (value descending, chroma ascending within each value).
+const MUNSELL_CHIPS = [
+  [8,1],[8,2],[8,3],[8,4],[8,6],
+  [7,1],[7,2],[7,3],[7,4],[7,6],[7,8],
+  [6,1],[6,2],[6,3],[6,4],[6,6],[6,8],
+  [5,1],[5,2],[5,3],[5,4],[5,6],[5,8],
+  [4,1],[4,2],[4,3],[4,4],[4,6],
+  [3,1],[3,2],[3,3],[3,4],
+  [2.5,1],[2.5,2],[2.5,3]
+];
+const MUN_VALUES = ['', '8', '7', '6', '5', '4', '3', '2.5'];
+const MUN_CHROMAS = ['', '1', '2', '3', '4', '6', '8'];
+let munValue = '';      // '' = blank -> the whole-sheet ROI
+let munChroma = '';
+let munAuto = false;
+let pendingMunAdvance = false;   // set on chip creation, consumed on mouse release
+
+function munIsChip() { return munValue !== '' || munChroma !== ''; }
+function munChipLabel() { return (munValue || '_') + '/' + (munChroma || '_'); }
+function advanceMunsell() {
+  // move the dropdowns to the next chip in the official sequence
+  let i = MUNSELL_CHIPS.findIndex(c => String(c[0]) === munValue && String(c[1]) === munChroma);
+  const next = MUNSELL_CHIPS[i + 1];
+  // end of the chart: stop advancing and fall back to the whole-sheet ROI,
+  // so the tool is ready for whatever comes next
+  if (!next) { munAuto = false; munValue = ''; munChroma = ''; return; }
+  munValue = String(next[0]); munChroma = String(next[1]);
+}
+let img = new Image();
+let displayScale = 1;   // fit-to-stage scale: rotated-display px -> canvas px at zoom 1
+// Viewport. The image is fitted whole at zoom 1; zoom is about the cursor and pan is
+// a drag. view.ox/oy place the rotated-display origin on the canvas, so the full
+// mapping is:   canvas = display * displayScale * view.zoom + (view.ox, view.oy)
+const view = { zoom: 1, ox: 0, oy: 0 };
+// Corner grab radius in SCREEN pixels (converted to image px inside nearestCorner).
+// It must stay small: a 7.5YR chip box is only a few screen pixels across when
+// zoomed out, and a wide radius grabs the neighbouring corner instead. Use the zoom
+// controls to make the boxes big enough to hit comfortably.
+const GRAB_PX = 7;
+let fitPending = true;  // re-position the view when a new photo is loaded
+// The point of the photo sitting at the canvas centre, as a fraction of the image.
+// Carried across photos: zoomed in on the top of one card should stay zoomed in on the
+// top of the next, instead of snapping back to a full centred view every time.
+let viewFocus = null;
+let spaceHeld = false;
+let selected = null;   // type name of selected ROI
+let dragging = null;
+
+const key = p => p.filename;
+const current = () => PHOTOS[currentIndex];
+function curAnn() {
+  const p = current(); if (!p) return null;
+  if (!annotations[key(p)]) annotations[key(p)] = { rois: {} };
+  return annotations[key(p)];
+}
+
+function buildTools() {
+  const wrap = document.getElementById('tools');
+  const sub = document.getElementById('subrow');
+  wrap.innerHTML = ''; sub.innerHTML = '';
+  TOOL_GROUPS.forEach(g => {
+    if (g.sep) { const sp = document.createElement('div'); sp.className = 'sep'; wrap.appendChild(sp); return; }
+    const def = (g.items.find(i => i.isDefault) || g.items[0]).name;
+    const t = typeByName[def] || { color: '#888', text: '#fff' };
+    const activeHere = g.items.some(i => i.name === activeType);
+    const b = document.createElement('button');
+    b.className = 'tool' + (activeHere ? ' active' : '');
+    b.style.background = t.color; b.style.color = t.text;
+    b.innerHTML = `<u>${g.key}</u> ${g.label}`;
+    b.title = `hotkey ${g.key}` + (g.items.length > 1 ? ' — then ' + g.items.map(i => `${i.key}:${i.short}`).join(' ') : '');
+    b.onclick = () => { activeType = def; buildTools(); };
+    wrap.appendChild(b);
+
+    if (!activeHere) return;
+    if (g.mun) {                       // Munsell: value / chroma / auto-advance
+      const mb = document.createElement('div');
+      mb.className = 'subbar';
+      mb.innerHTML = `<span class="slab">7.5YR chip</span>
+        <select id="munValue">${MUN_VALUES.map(v => `<option value="${v}"${v === munValue ? ' selected' : ''}>${v === '' ? '-' : v}</option>`).join('')}</select>
+        <span class="slab">/</span>
+        <select id="munChroma">${MUN_CHROMAS.map(v => `<option value="${v}"${v === munChroma ? ' selected' : ''}>${v === '' ? '-' : v}</option>`).join('')}</select>
+        <label class="munchk"><input type="checkbox" id="munAuto"${munAuto ? ' checked' : ''}> Auto-advance</label>
+        <button class="stool act" id="munAutoTag" title="detect this chart\u2019s chips on the current photo">Auto-tag</button>`;
+      sub.appendChild(mb);
+      document.getElementById('munAutoTag').onclick = () => autoTagCurrentPhoto(['munsell']);
+      document.getElementById('munValue').onchange = e => { munValue = e.target.value; buildTools(); };
+      document.getElementById('munChroma').onchange = e => { munChroma = e.target.value; buildTools(); };
+      document.getElementById('munAuto').onchange = e => {
+        munAuto = e.target.checked;
+        if (munAuto && !munIsChip()) { munValue = '8'; munChroma = '1'; }
+        buildTools();
+      };
+    } else if (g.items.length > 1) {   // WhiBal / SpyderChecker: pick the patch
+      const sb = document.createElement('div');
+      sb.className = 'subbar';
+      sb.innerHTML = `<span class="slab">${g.label}</span>` + g.items.map(i => {
+        const it = typeByName[i.name] || { color: '#888', text: '#fff' };
+        const isAct = i.isAction;
+        return `<button class="stool${i.name === activeType ? ' active' : ''}${isAct ? ' act' : ''}" data-n="${i.name}" style="${isAct ? '' : `background:${it.color};color:${it.text}`}" title="${isAct ? 'detect this card\u2019s patches on the current photo' : 'hotkey ' + i.key}">${i.key ? `<u>${i.key}</u> ` : ''}${i.short}</button>`;
+      }).join('');
+      sb.querySelectorAll('.stool').forEach(x => x.onclick = () => {
+        if (x.dataset.n === '__autotag__') { autoTagCurrentPhoto(['whibal']); return; }
+        activeType = x.dataset.n; buildTools();
+      });
+      sub.appendChild(sb);
+    }
+  });
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.innerHTML = `<button class="act alt" id="deleteBtn">Delete</button>`
+    + `<input type="file" id="loadInput" accept="application/json" style="display:none">`;
+  wrap.appendChild(actions);
+  const status = document.createElement('span');
+  status.id = 'saveStatus';
+  status.style.cssText = 'margin-left:auto;font-size:11px;color:#2a7;padding-left:10px';
+  status.textContent = statusText;
+  wrap.appendChild(status);
+  document.getElementById('deleteBtn').onclick = deleteSelected;
+  document.getElementById('loadInput').onchange = load;
+  const menu = document.getElementById('actionMenu');
+  const MENU_ACTIONS = {
+    clearAll: clearAll,
+    copyPrev: copyFromPrev,
+    tagAll: openTagAll,
+    save: save,
+    load: () => document.getElementById('loadInput').click(),
+    connect: connectFolder,
+  };
+  document.getElementById('menuBtn').onclick = (e) => { e.stopPropagation(); menu.classList.toggle('open'); };
+  menu.querySelectorAll('button[data-act]').forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    menu.classList.remove('open');
+    const fn = MENU_ACTIONS[b.dataset.act];
+    if (fn) fn();
+  });
+}
+
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '';
+  const fdiv = document.createElement('div');
+  fdiv.className = 'filter';
+  const nRev = PHOTOS.filter(p => p.needsReview).length;
+  fdiv.innerHTML = `<label><input type="checkbox" id="hideAnn" ${hideAnnotated?'checked':''}> hide already-annotated</label>`
+    + `<label><input type="checkbox" id="onlyRev" ${onlyReview?'checked':''}> only REVIEW <b>(${nRev})</b></label>`;
+  sb.appendChild(fdiv);
+  document.getElementById('hideAnn').onchange = (e) => { hideAnnotated = e.target.checked; buildSidebar(); };
+  document.getElementById('onlyRev').onchange = (e) => { onlyReview = e.target.checked; buildSidebar(); };
+  // the photo list is its own scrolling box, so the filters above it never scroll away
+  const list = document.createElement('div');
+  list.id = 'photoList';
+  sb.appendChild(list);
+  PHOTOS.forEach((p, i) => {
+    const a = annotations[key(p)];
+    const n = a ? Object.keys(a.rois).length : 0;
+    if (hideAnnotated && n > 0 && !p.needsReview && i !== currentIndex) return;  // hide annotated (but keep review-flagged + current)
+    if (onlyReview && !p.needsReview && i !== currentIndex) return;               // only photos awaiting review
+    const div = document.createElement('div');
+    div.className = 'item' + (i === currentIndex ? ' active' : '');
+    const rev = p.needsReview ? ' <span class="rev">REVIEW</span> <button class="xrev" title="mark reviewed &mdash; clears the tag">x</button>' : '';
+    div.innerHTML = `<div class="pid">${p.id} · ${p.gt}${rev}</div><div class="meta">${p.state} · ${p.device} · ${[p.weather, p.lighting].filter(Boolean).join(' ') || '<i>no light tag</i>'}${n?' · '+n+' ROI':' · <b>no ROI</b>'}</div>`
+      + `<div class="fn" title="click to copy: ${p.filename}">${p.filename}</div>`;
+    div.onclick = () => selectPhoto(i);
+    const xb = div.querySelector('.xrev');
+    if (xb) xb.onclick = (e) => { e.stopPropagation(); clearReview(i); };
+    list.appendChild(div);
+  });
+}
+
+function buildAttr() {
+  const panel = document.getElementById('attrpanel');
+  const ann = curAnn();
+  // the filename is always shown, so the photo on screen can be identified
+  const cur = current();
+  const fe = document.getElementById('attrFile');
+  if (fe && cur) {
+    fe.textContent = cur.filename;
+    fe.onclick = () => {
+      const t = cur.filename;
+      if (navigator.clipboard) navigator.clipboard.writeText(t);
+      fe.textContent = 'copied!';
+      setTimeout(() => { fe.textContent = t; }, 900);
+    };
+  }
+  const roi = ann && selected ? ann.rois[selected] : null;
+  if (!roi || (roi.role !== 'soil' && roi.role !== 'ref')) { panel.classList.remove('show'); return; }
+  panel.classList.add('show');
+  const isSoil = roi.role === 'soil';
+  const isMun = (!isSoil && roi.type === 'Munsell 7.5 YR');
+  document.getElementById('attrTitle').textContent = isSoil ? 'Soil ROI'
+    : (isMun ? ((roi.value || roi.chroma) ? ('Munsell chip 7.5YR ' + (roi.value || '_') + '/' + (roi.chroma || '_'))
+                                          : 'Munsell 7.5YR sheet')
+             : ('Reference: ' + (roi.type || selected)));
+  document.getElementById('attrChipGrp').style.display = isMun ? '' : 'none';
+  if (isMun) {
+    const vSel = document.getElementById('attrChipValue'), cSel = document.getElementById('attrChipChroma');
+    const rv = roi.value || '', rc = roi.chroma || '';
+    vSel.innerHTML = MUN_VALUES.map(v => `<option value="${v}"${v === rv ? ' selected' : ''}>${v === '' ? '(sheet)' : v}</option>`).join('');
+    cSel.innerHTML = MUN_CHROMAS.map(v => `<option value="${v}"${v === rc ? ' selected' : ''}>${v === '' ? '(sheet)' : v}</option>`).join('');
+    const syncChip = () => {
+      if (vSel.value === '' && cSel.value === '') { delete roi.value; delete roi.chroma; }
+      else { roi.value = vSel.value; roi.chroma = cSel.value; }
+      document.getElementById('attrChipWarn').textContent =
+        (vSel.value !== '' && cSel.value === '') ? '\u26a0 chroma blank' : '';
+      markDirty(); draw(); buildAttr(); scheduleAutoSave();
+    };
+    vSel.onchange = syncChip; cSel.onchange = syncChip;
+    document.getElementById('attrChipWarn').textContent = (rv && !rc) ? '\u26a0 chroma blank' : '';
+  }
+  document.getElementById('attrSampleGrp').style.display = isSoil ? '' : 'none';
+  document.getElementById('attrStateGrp').style.display = isSoil ? '' : 'none';
+  if (isSoil) {
+    const p = current();
+    const samples = (p && p.samples) || [];
+    const sel = document.getElementById('attrSample');
+    sel.innerHTML = '<option value="">(pick)</option>' +
+      samples.map(s => `<option value="${s}"${roi.sample === s ? ' selected' : ''}>${s}</option>`).join('');
+    if (roi.sample && !samples.includes(roi.sample)) sel.innerHTML += `<option value="${roi.sample}" selected>${roi.sample}</option>`;
+    sel.onchange = () => { roi.sample = sel.value; markDirty(); draw(); buildAttr(); scheduleAutoSave(); };
+    wireSeg('attrState', roi.state, v => { roi.state = v; markDirty(); draw(); buildAttr(); scheduleAutoSave(); });
+    document.getElementById('attrWarn').innerHTML =
+      roi.state ? '' : '<span class="warn">⚠ state not set &mdash; this ROI won’t be scored</span>';
+  } else {
+    document.getElementById('attrWarn').innerHTML = '';
+  }
+  wireSeg('attrLight', roi.light, v => { roi.light = v; markDirty(); draw(); buildAttr(); scheduleAutoSave(); });
+}
+function wireSeg(id, cur, onSet) {
+  const seg = document.getElementById(id);
+  const cv = cur || '';
+  seg.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === cv);
+    b.onclick = () => onSet(b.dataset.v);
+  });
+}
+
+function copyFromPrev() {
+  if (currentIndex <= 0) return;
+  const prev = PHOTOS[currentIndex-1], pa = annotations[key(prev)];
+  if (!pa || !Object.keys(pa.rois).length) { alert('previous photo has no ROIs'); return; }
+  const rois = cloneRois(pa.rois);
+  annotations[key(current())] = { rois };
+  selected = null;
+  markDirty(); draw(); buildSidebar(); buildAttr(); scheduleAutoSave();
+}
+
+function selectPhoto(i) {
+  currentIndex = i;
+  const p = current();
+  if (!annotations[key(p)] && i > 0) {
+    const prev = PHOTOS[i-1], pa = annotations[key(prev)];
+    if (pa && Object.keys(pa.rois).length) {
+      annotations[key(p)] = { rois: cloneRois(pa.rois) };
+      scheduleAutoSave();
+    }
+  }
+  selected = null;
+  // keep the zoom AND which part of the photo we were looking at
+  viewFocus = captureViewFocus();
+  fitPending = true;
+  img = new Image();
+  img.onload = () => draw();
+  img.src = p.path;
+  buildSidebar();
+  buildAttr();
+}
+
+function imgRot() { return (img.width > img.height) ? 90 : 0; }  // rotate landscape -> portrait
+function toDisp(x, y) {  // original-image coords -> rotated display coords
+  return imgRot() === 90 ? { x: img.height - y, y: x } : { x: x, y: y };
+}
+function toOrig(dx, dy) {  // rotated display coords -> original-image coords
+  return imgRot() === 90 ? { x: dy, y: img.height - dx } : { x: dx, y: dy };
+}
+
+function roiStyle(name, roi) {
+  if (roi && roi.role === 'soil') return typeByName['Soil'] || {color: '#c8a87c', text: '#111111'};
+  return typeByName[(roi && roi.type) || name] || {color: '#000', text: '#fff'};
+}
+function roiLabel(name, roi) {
+  if (roi && roi.role === 'soil') {
+    const s = [roi.sample || '?', roi.state, roi.light].filter(Boolean).join(' ');
+    return roi.state ? s : '⚠ ' + s;   // ⚠ = incomplete soil ROI (no state yet)
+  }
+  if (roi && (roi.value || roi.chroma)) {
+    return (roi.value || '_') + '/' + (roi.chroma || '_');   // keep it tiny: it sits over the chip
+  }
+  return [ (roi && roi.type) || name, roi && roi.light ].filter(Boolean).join(' ');
+}
+function nextSoilKey(rois) { let n = 1; while (rois['soil_' + n]) n++; return 'soil_' + n; }
+function nextRefKey(rois, type) { if (!rois[type]) return type; let n = 2; while (rois[type + ' #' + n]) n++; return type + ' #' + n; }
+function defaultSample() { const p = current(); return (p && p.samples && p.samples.length === 1) ? p.samples[0] : ''; }
+function defaultState() { const p = current(); if (!p) return ''; return (p.dryPresent && !p.wetPresent) ? 'Dry' : (p.wetPresent && !p.dryPresent) ? 'Wet' : ''; }
+function defaultLight() { const p = current(); return (p && p.lighting) ? p.lighting : ''; }
+function cloneRois(rois) { const out = {}; for (const k in rois) out[k] = { ...rois[k], pts: rois[k].pts.map(pt => ({...pt})) }; return out; }
+function effScale() { return displayScale * view.zoom; }
+
+function draw() {
+  const canvas = document.getElementById('canvas');
+  const stage = document.getElementById('stage');
+  const maxW = Math.max(120, stage.clientWidth - 26);
+  const maxH = Math.max(120, stage.clientHeight - 26);
+  if (!img.width) return;
+  const rot = imgRot();
+  const rotW = rot ? img.height : img.width;
+  const rotH = rot ? img.width : img.height;
+  // fit the WHOLE photo at zoom 1 (both dimensions, so nothing is cut off); zooming
+  // happens on top of that
+  displayScale = Math.min(maxW / rotW, maxH / rotH, 1);
+  // the canvas fills the stage so there is room to pan inside it
+  canvas.width = Math.max(120, stage.clientWidth);
+  canvas.height = Math.max(120, stage.clientHeight);
+  canvas.style.width = canvas.width + 'px';
+  canvas.style.height = canvas.height + 'px';
+  const S = effScale();
+  if (fitPending) {
+    if (viewFocus) {
+      // put the same relative spot of this photo under the same screen point
+      view.ox = canvas.width / 2 - viewFocus.x * rotW * S;
+      view.oy = canvas.height / 2 - viewFocus.y * rotH * S;
+    } else {
+      view.ox = (canvas.width - rotW * S) / 2;
+      view.oy = (canvas.height - rotH * S) / 2;
+    }
+    fitPending = false;
+  }
+  const ctx = canvas.getContext('2d');
+  // one transform: ORIGINAL image coords -> canvas (rotates landscape to portrait,
+  // then applies zoom + pan)
+  const setT = () => (rot === 90)
+    ? ctx.setTransform(0, S, -S, 0, img.height * S + view.ox, view.oy)
+    : ctx.setTransform(S, 0, 0, S, view.ox, view.oy);
+  setT();
+  ctx.drawImage(img, 0, 0);
+  const ann = curAnn();
+  if (ann) {
+    // ROI outlines + handles drawn UNDER the same transform -> guaranteed to
+    // rotate/move with the image. Sizes divide by S so they stay constant on screen
+    // however far you are zoomed in.
+    for (const name of roiOrder(ann.rois)) {
+      const roi = ann.rois[name], t = roiStyle(name, roi);
+      const sel = selected === name, pts = roi.pts;
+      ctx.lineWidth = (sel ? 5 : 3) / S;
+      ctx.strokeStyle = t.color;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let k=1;k<pts.length;k++) ctx.lineTo(pts[k].x, pts[k].y);
+      ctx.closePath(); ctx.stroke();
+      const hs = 5 / S;
+      pts.forEach(c => {
+        ctx.fillStyle = t.color; ctx.fillRect(c.x-hs, c.y-hs, 2*hs, 2*hs);
+        ctx.strokeStyle='#fff'; ctx.lineWidth=1/S; ctx.strokeRect(c.x-hs, c.y-hs, 2*hs, 2*hs);
+      });
+    }
+  }
+  // labels upright in canvas coords
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (ann) {
+    for (const name of roiOrder(ann.rois)) {
+      const roi = ann.rois[name], t = roiStyle(name, roi);
+      const p = roi.pts[0], d = toDisp(p.x, p.y);
+      label(ctx, d.x*S + view.ox, d.y*S + view.oy, roiLabel(name, roi), t.color, t.text);
+    }
+  }
+  const zl = document.getElementById('zoomLbl');
+  if (zl) zl.textContent = Math.round(view.zoom * 100) + '%';
+}
+
+function label(ctx, x, y, text, bg, fg) {
+  ctx.font = '12px sans-serif';
+  const w = ctx.measureText(text).width + 10;
+  ctx.fillStyle = bg; ctx.fillRect(x, y-18, w, 18);
+  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1; ctx.strokeRect(x, y-18, w, 18);
+  ctx.fillStyle = fg; ctx.fillText(text, x+5, y-5);
+}
+
+const canvas = document.getElementById('canvas');
+let shiftHeld = false;
+window.addEventListener('keydown', e => {
+  if (e.key === 'Shift') shiftHeld = true;
+  if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelected(); return; }
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') return;  // don't hijack typing
+  const k = e.key || '';
+  if (k === ' ' || k === 'Spacebar') { spaceHeld = true; e.preventDefault(); return; }
+  if (k === '+' || k === '=') { zoomStep(1); e.preventDefault(); return; }
+  if (k === '-' || k === '_') { zoomStep(-1); e.preventDefault(); return; }
+  if (k === '0') { fitView(); e.preventDefault(); return; }
+  const tool = HOTKEYS[k] || HOTKEYS[k.toLowerCase()];
+  if (tool && typeByName[tool]) {
+    activeType = tool; buildTools(); e.preventDefault();
+  } else if (k === 'ArrowLeft' && currentIndex > 0) {
+    selectPhoto(currentIndex - 1); e.preventDefault();
+  } else if (k === 'ArrowRight' && currentIndex < PHOTOS.length - 1) {
+    selectPhoto(currentIndex + 1); e.preventDefault();
+  }
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'Shift') shiftHeld = false;
+  if (e.key === ' ' || e.key === 'Spacebar') spaceHeld = false;
+});
+window.addEventListener('blur', () => { spaceHeld = false; shiftHeld = false; });
+
+// ---- viewport: wheel zooms about the cursor, Space/middle-drag pans -----------
+function zoomAt(sx, sy, factor) {
+  // keep the point under the cursor fixed while the scale changes
+  const bx = (sx - view.ox) / effScale(), by = (sy - view.oy) / effScale();
+  const z = Math.min(24, Math.max(0.25, view.zoom * factor));
+  if (z === view.zoom) return;
+  view.zoom = z;
+  const S = effScale();
+  view.ox = sx - bx * S;
+  view.oy = sy - by * S;
+  draw();
+}
+function zoomStep(dir) {   // 1 = in, -1 = out, about the canvas centre
+  const c = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
+  zoomAt(c.x, c.y, dir > 0 ? 1.5 : 1 / 1.5);
+}
+function captureViewFocus() {
+  // Where in the current photo we are looking, as a fraction of its size. Returns
+  // null when there is nothing sensible to carry over (no photo drawn yet).
+  const canvas = document.getElementById('canvas');
+  if (!canvas || !canvas.width || !img.width) return null;
+  const S = effScale();
+  const rot = imgRot();
+  const rotW = rot ? img.height : img.width;
+  const rotH = rot ? img.width : img.height;
+  return {
+    x: (canvas.clientWidth / 2 - view.ox) / S / rotW,
+    y: (canvas.clientHeight / 2 - view.oy) / S / rotH,
+  };
+}
+function fitView() {
+  view.zoom = 1;
+  viewFocus = null;    // fit = the whole photo, centred
+  fitPending = true;
+  draw();
+}
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();                       // stop the stage scrolling under us
+  const rect = canvas.getBoundingClientRect();
+  zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.18 : 1 / 1.18);
+}, { passive: false });
+canvas.addEventListener('contextmenu', e => { if (dragging) e.preventDefault(); });
+document.getElementById('zoomIn').onclick = () => zoomStep(1);
+document.getElementById('zoomOut').onclick = () => zoomStep(-1);
+document.getElementById('zoomFit').onclick = () => fitView();
+
+function canvasPt(e) {
+  const rect = canvas.getBoundingClientRect();
+  const S = effScale();
+  // undo pan, then zoom -> rotated-display coords, then the rotation
+  const dx = (e.clientX - rect.left - view.ox) / S;
+  const dy = (e.clientY - rect.top  - view.oy) / S;
+  return toOrig(dx, dy);  // store ROI corners in original-image coords (run_eval reads those)
+}
+
+// Nearest corner within GRAB_PX SCREEN pixels, searched across every ROI at once.
+// Two changes from the old hitCorner: the radius is a constant on screen (so it does
+// not balloon when you zoom in on a tiny chip), and it takes the closest corner
+// rather than the first one found -- on a chip box the four corners are closer
+// together than the old 13px radius, so the old code happily grabbed a neighbour.
+function nearestCorner(rois, pt, skip) {
+  const tol = GRAB_PX / effScale();
+  let best = null;
+  for (const name of roiOrder(rois).reverse()) {
+    if (skip && skip(name)) continue;
+    const roi = rois[name];
+    if (!roi || !roi.pts) continue;
+    for (let i = 0; i < roi.pts.length; i++) {
+      const d = Math.hypot(roi.pts[i].x - pt.x, roi.pts[i].y - pt.y);
+      if (d < tol && (!best || d < best.d)) best = { name, ci: i, d };
+    }
+  }
+  return best;
+}
+function hitRoi(pt, rois) {
+  for (const name of roiOrder(rois).reverse()) if (pointInQuad(pt, rois[name].pts)) return name;
+  return null;
+}
+function pointInQuad(pt, p) {
+  let inside=false;
+  for (let i=0,j=p.length-1;i<p.length;j=i++) {
+    if (((p[i].y>pt.y)!==(p[j].y>pt.y)) && (pt.x < (p[j].x-p[i].x)*(pt.y-p[i].y)/(p[j].y-p[i].y)+p[i].x)) inside=!inside;
+  }
+  return inside;
+}
+function rectPts(x0,y0,x1,y1) {
+  return [{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
+}
+// Draw/hit z-order: WhiBal (Full) is the big card at the bottom; WhiBal (Black) and
+// (White) are small patches that sit ON TOP so you can adjust them without grabbing Full.
+// Returns names bottom -> top; reverse() it for hit-testing (top first).
+function roiOrder(rois) {
+  const rank = k => { const n = (rois[k] && rois[k].type) || k; return n === 'WhiBal (Full)' ? 0 : (n === 'WhiBal (Black)' || n === 'WhiBal (White)') ? 2 : 1; };
+  return Object.keys(rois).sort((a, b) => rank(a) - rank(b));
+}
+
+canvas.addEventListener('mousedown', e => {
+  const pt = canvasPt(e); shiftHeld = e.shiftKey;
+  const ann = curAnn(); if (!ann) return;
+
+  // 0) pan: middle-drag, or left-drag with Space held. Checked first so it never
+  //    fights with corner dragging or with starting a new ROI.
+  if (e.button === 1 || spaceHeld) {
+    dragging = { mode: 'pan', sx: e.clientX, sy: e.clientY, ox0: view.ox, oy0: view.oy };
+    e.preventDefault(); return;
+  }
+  if (e.button !== 0) return;
+
+  // While drawing a Munsell CHIP the whole-sheet ROI must not steal the click — it
+  // covers the chips you are trying to hit. It stays clickable at every other time.
+  const chipMode = (activeType === 'Munsell 7.5 YR' && munIsChip());
+  const isSheetRoi = (n) => {
+    const r = ann.rois[n];
+    return !!r && r.role === 'ref' && (r.type || n) === 'Munsell 7.5 YR' && !(r.value || r.chroma);
+  };
+
+  // 1) any corner handle -> select that ROI and drag that corner (free / perspective)
+  const hit = nearestCorner(ann.rois, pt, chipMode ? isSheetRoi : null);
+  if (hit) {
+    selected = hit.name;
+    activeType = (ann.rois[hit.name].role === 'soil') ? 'Soil' : ((ann.rois[hit.name].type) || hit.name);
+    buildTools(); buildAttr();
+    dragging = {mode:'corner', name: hit.name, corner: hit.ci};
+    draw(); return;
+  }
+  // 2) inside a ROI -> select and move it (and make its type active for the next draw)
+  const hitName0 = hitRoi(pt, ann.rois);
+  const hitName = (chipMode && hitName0 && isSheetRoi(hitName0)) ? null : hitName0;
+  if (hitName) {
+    selected = hitName;
+    activeType = (ann.rois[hitName].role === 'soil') ? 'Soil' : ((ann.rois[hitName].type) || hitName);
+    buildTools(); buildAttr();
+    dragging = {mode:'move', name:hitName, start:ann.rois[hitName].pts.map(p=>({...p})), pt};
+    draw(); return;
+  }
+  // 3) empty space -> create the ROI for the active type. For a reference, only
+  // replace an existing ROI if it is an EXACT duplicate (same type AND same set
+  // tag); otherwise add a new one so the same card can appear in sun and shade.
+  const isSoil = typeByName[activeType] && typeByName[activeType].role === 'soil';
+  let newKey;
+  if (isSoil) {
+    newKey = nextSoilKey(ann.rois);
+    ann.rois[newKey] = { role: 'soil', sample: defaultSample(), state: defaultState(), light: defaultLight(), pts: rectPts(pt.x, pt.y, pt.x, pt.y) };
+  } else {
+    const t = activeType, nl = defaultLight();
+    const isMun = (t === 'Munsell 7.5 YR');
+    const isChip = isMun && munIsChip();
+    const base = isChip ? ('Munsell ' + munChipLabel()) : t;
+    let dupKey = null;
+    if (nl) {
+      for (const k in ann.rois) {
+        const r = ann.rois[k];
+        if (r.role !== 'ref' || ((r.type || k) !== t) || r.light !== nl) continue;
+        // chips are distinct ROIs: same card, different printed chip
+        const sameChip = !isChip || (String(r.value ?? '') === munValue && String(r.chroma ?? '') === munChroma);
+        if (sameChip) { dupKey = k; break; }
+      }
+    }
+    newKey = dupKey || nextRefKey(ann.rois, base);
+    ann.rois[newKey] = { role: 'ref', type: t, light: nl, pts: rectPts(pt.x, pt.y, pt.x, pt.y) };
+    if (isChip) { ann.rois[newKey].value = munValue; ann.rois[newKey].chroma = munChroma; }
+    if (isChip && munAuto) pendingMunAdvance = true;   // advance on release, not on press
+  }
+  selected = newKey;
+  dragging = {mode:'create', name:newKey, anchor:pt};
+  markDirty(); draw(); buildAttr();
+});
+
+function applyShift(x0,y0,x1,y1,shift) {
+  let w=x1-x0, h=y1-y0;
+  if (shift) { const side=Math.max(Math.abs(w),Math.abs(h)); w=Math.sign(w||1)*side; h=Math.sign(h||1)*side; }
+  return rectPts(x0, y0, x0+w, y0+h);
+}
+
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  if (dragging.mode === 'pan') {
+    view.ox = dragging.ox0 + (e.clientX - dragging.sx);
+    view.oy = dragging.oy0 + (e.clientY - dragging.sy);
+    draw(); return;
+  }
+  const ann = curAnn(); if (!ann) return;
+  const pt = canvasPt(e); shiftHeld = e.shiftKey;
+  const roi = ann.rois[dragging.name]; if (!roi) return;
+
+  if (dragging.mode==='create') {
+    roi.pts = applyShift(dragging.anchor.x, dragging.anchor.y, pt.x, pt.y, shiftHeld);
+  } else if (dragging.mode==='corner') {
+    roi.pts[dragging.corner] = {x:pt.x, y:pt.y};   // free corner (perspective)
+  } else if (dragging.mode==='move') {
+    const dx=pt.x-dragging.pt.x, dy=pt.y-dragging.pt.y;
+    roi.pts = dragging.start.map(p => ({x:p.x+dx, y:p.y+dy}));
+  }
+  markDirty(); draw();
+});
+
+window.addEventListener('mouseup', () => {
+  dragging=null; shiftHeld=false; scheduleAutoSave();
+  // Auto-advance only once the chip is fully drawn, and rebuild so the dropdowns
+  // stay in step with the state (they used to lag by one chip).
+  if (pendingMunAdvance) { pendingMunAdvance = false; advanceMunsell(); buildTools(); }
+});
+
+function deleteSelected() {
+  const ann = curAnn(); if (!ann || !selected) return;
+  delete ann.rois[selected];
+  selected=null; markDirty(); draw(); buildSidebar(); buildAttr(); scheduleAutoSave();
+}
+function clearAll() {
+  const ann = curAnn(); if (!ann) return;
+  if (!Object.keys(ann.rois).length) return;
+  if (!confirm('Remove all ROIs on this photo?')) return;
+  ann.rois = {};
+  selected = null;
+  markDirty(); draw(); buildSidebar(); buildAttr(); scheduleAutoSave();
+}
+// ---- auto-save to a chosen folder (File System Access API, Chrome/Edge) ----
+let dirHandle = null;
+let saveTimer = null;
+let statusText = '';
+let liveLoaded = false;   // true once the live annotations.json has been read this session
+let canWrite = false;     // only write when the live file was loaded (or is absent) — never clobber it
+function setStatus(msg) { statusText = msg; const el = document.getElementById('saveStatus'); if (el) el.textContent = msg; }
+function showBanner(msg) { const b = document.getElementById('loadBanner'); if (b) { b.textContent = '\u26a0 ' + msg; b.style.display = 'block'; } }
+function hideBanner() { const b = document.getElementById('loadBanner'); if (b) b.style.display = 'none'; }
+// Preserve a timestamped copy of the current annotations.json BEFORE we load / overwrite it.
+async function backupBeforeLoad(handle, text) {
+  try {
+    const dir = await handle.getDirectoryHandle('backups', { create: true });
+    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+    const fh = await dir.getFileHandle('annotations.pre-load-' + ts + '.json', { create: true });
+    const w = await fh.createWritable(); await w.write(text); await w.close();
+    const names = [];
+    for await (const [name] of dir.entries()) if (name.startsWith('annotations.pre-load-')) names.push(name);
+    names.sort();
+    for (const old of names.slice(0, Math.max(0, names.length - 20))) await dir.removeEntry(old);
+    return true;
+  } catch (e) { return false; }
+}
+
+// Always load the folder's live annotations.json and make it the working set.
+// Returns 'loaded' (file read), 'absent' (no file — safe to create), or 'error' (couldn't read — never overwrite).
+async function loadLive(handle) {
+  try {
+    const fh = await handle.getFileHandle('annotations.json');
+    const txt = await (await fh.getFile()).text();
+    await backupBeforeLoad(handle, txt);           // <-- backup BEFORE loading
+    const loaded = JSON.parse(txt);
+    const merged = {};
+    for (const k of new Set([...Object.keys(loaded), ...Object.keys(annotations)])) {
+      const brow = annotations[k];
+      merged[k] = (dirty.has(k) && brow) ? brow : (loaded[k] || brow);
+    }
+    annotations = merged;
+    dirty.clear();
+    liveLoaded = true; canWrite = true;
+    hideBanner();
+    buildSidebar(); if (currentIndex >= 0) draw();
+    return 'loaded';
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') { canWrite = true; return 'absent'; }
+    return 'error';
+  }
+}
+
+// Remember the chosen folder handle (IndexedDB) so the tool auto-connects next time.
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('soil-annotate', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function idbSet(k, v) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(v, k);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+async function idbGet(k) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readonly');
+    const rq = tx.objectStore('kv').get(k);
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+  });
+}
+
+// The project data/ folder holds manifest.csv — that's how we confirm the right folder.
+async function isDataFolder(handle) {
+  try { await handle.getFileHandle('manifest.csv'); return true; } catch (e) { return false; }
+}
+
+async function connectFolder() {
+  if (!window.showDirectoryPicker) { setStatus('auto-save needs Chrome/Edge'); return; }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    if (!(await isDataFolder(handle))) {
+      setStatus('⚠ pick the data/ folder (the one containing manifest.csv)');
+      return;
+    }
+    dirHandle = handle;
+    await idbSet('dir', handle);
+    const st = await loadLive(handle);
+    if (st === 'error') { setStatus('\u26a0 could not read annotations.json \u2014 NOT auto-saving (to protect it)'); showBanner('Connected, but your live annotations.json could not be read. Auto-save is OFF so it will not be overwritten.'); return; }
+    setStatus('auto-saving to data/');
+    writeAnn();
+  } catch (e) { setStatus('folder not selected'); }
+}
+
+// Auto-reconnect to the remembered data/ folder on load (no re-picking).
+async function tryAutoConnect() {
+  try {
+    const handle = await idbGet('dir');
+    if (!handle) return false;
+    // Try a direct read first (persistent permission usually allows it without a prompt).
+    let st = await loadLive(handle);
+    if (st === 'error') {
+      const perm = await handle.requestPermission({ mode: 'readwrite' });
+      if (perm === 'granted') st = await loadLive(handle);
+    }
+    if (!(await isDataFolder(handle))) return false;
+    dirHandle = handle;
+    if (st === 'error') { setStatus('\u26a0 could not read annotations.json \u2014 NOT auto-saving (to protect it)'); return false; }
+    setStatus('auto-saving to data/');
+    return true;
+  } catch (e) { return false; }
+}
+async function writeAnn() {
+  if (!dirHandle) return false;
+  if (!canWrite) { setStatus('\u26a0 not saving \u2014 live annotations.json was not loaded (protecting it)'); return false; }
+  try {
+    const fh = await dirHandle.getFileHandle('annotations.json', { create: true });
+    const w = await fh.createWritable();
+    await w.write(JSON.stringify(annotations, null, 2));
+    await w.close();
+    setStatus('auto-saved ' + new Date().toLocaleTimeString());
+    return true;
+  } catch (e) { setStatus('save error: ' + e.message); return false; }
+}
+function serializeCSV(cols, rows) {
+  const esc = v => { v = (v == null) ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const lines = [cols.map(esc).join(',')];
+  for (const r of rows) lines.push(cols.map(c => esc(r[c])).join(','));
+  return lines.join('\n') + '\n';
+}
+async function writeManifest() {
+  if (!dirHandle) return false;
+  try {
+    const fh = await dirHandle.getFileHandle('manifest.csv', { create: true });
+    const w = await fh.createWritable();
+    await w.write(serializeCSV(MANIFEST.cols, MANIFEST.rows));
+    await w.close();
+    setStatus('manifest updated ' + new Date().toLocaleTimeString());
+    return true;
+  } catch (e) { setStatus('manifest save error: ' + e.message); return false; }
+}
+function clearReview(i) {
+  const p = PHOTOS[i]; if (!p) return;
+  p.needsReview = false;
+  const mr = (MANIFEST.rows || []).find(r => r.filename === p.filename);
+  if (mr) mr.needs_review = '';
+  buildSidebar(); if (currentIndex >= 0) draw();
+  writeManifest();
+}
+function scheduleAutoSave() {
+  if (!dirHandle || !canWrite) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeAnn, 800);
+}
+
+function save() {
+  if (dirHandle) { writeAnn(); return; }  // auto-save into the connected folder
+  const blob = new Blob([JSON.stringify(annotations, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='annotations.json'; a.click();
+}
+function load(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ annotations=JSON.parse(r.result); if(currentIndex>=0) draw(); buildSidebar(); };
+  r.readAsText(f);
+}
+
+window.addEventListener('resize', () => { if (img.src) draw(); });
+window.addEventListener('load', async () => { if (img.src) draw(); const ok = await tryAutoConnect(); if (!ok) showBanner('Showing a built-in snapshot \u2014 your latest saved work is NOT loaded. Click \u201cConnect data folder\u201d to load it.'); });
+buildTools();
+buildSidebar();
+if (PHOTOS.length) selectPhoto(0);
+
+// ---- data-folder file helpers (the page talks to the auto-tag worker via files) ----
+async function readDataFile(name) {
+  if (!dirHandle) return null;
+  try { return await (await (await dirHandle.getFileHandle(name)).getFile()).text(); }
+  catch (e) { return null; }
+}
+async function writeDataFile(name, text) {
+  if (!dirHandle) throw new Error('connect the data folder first');
+  const fh = await dirHandle.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  await w.write(text); await w.close();
+}
+
+// Auto-tag the CURRENT photo. A page opened from file:// cannot run Python, so it
+// drops a request in the connected data folder and waits for the worker started by
+// `make autotag-watch` to answer in autotag-status.json.
+async function autoTagCurrentPhoto(procs) {
+  procs = procs || ['whibal'];
+  const what = procs.includes('whibal') && procs.includes('munsell') ? 'cards + chips'
+    : procs.includes('munsell') ? 'chips' : 'cards';
+  const p = current();
+  if (!p) return;
+  if (!dirHandle) { setStatus('\u26a0 connect the data folder to auto-tag'); return; }
+  const fn = key(p);
+  // A run id, echoed back by the worker. Without it a status file left by an EARLIER
+  // run looks like this run finishing instantly -- or, if it says 'done', the page
+  // reports success before anything has been tagged.
+  const runId = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  try {
+    await writeAnn();                       // flush pending edits before the worker reads
+    dirty.delete(fn);                       // let the worker's version of this photo win
+    // overwrite any stale status first, so what we read below can only be ours
+    await writeDataFile('autotag-status.json', JSON.stringify({ state: 'starting', runId }));
+    await writeDataFile('autotag-request.json', JSON.stringify({
+      procs: procs, override: true, photos: [fn], runId, started: new Date().toISOString()
+    }));
+  } catch (e) { setStatus('auto-tag failed: ' + e.message); return; }
+
+  setStatus('auto-tagging ' + what + '\u2026');
+  const t0 = Date.now();
+  let last = '', sawAny = false;
+  // Only fall back to the "start the worker" modal if NOTHING ever answers. Seeing a
+  // status proves the worker is alive, and a munsell photo takes a few seconds to
+  // place -- the old fixed 60s deadline used to declare the listener dead mid-run.
+  while (Date.now() - t0 < 15 * 60 * 1000) {
+    await new Promise(r => setTimeout(r, 700));
+    const txt = await readDataFile('autotag-status.json');
+    if (!txt) {
+      if (!sawAny && Date.now() - t0 > 45000) break;      // nobody is listening
+      continue;
+    }
+    let st; try { st = JSON.parse(txt); } catch (e) { continue; }
+    if (st.state === 'starting') continue;            // our own sentinel: not picked up yet
+    if (st.runId && st.runId !== runId) continue;     // stale status from another run
+    sawAny = true;
+    const msg = st.state === 'running' ? `auto-tagging ${what} ${st.done || 0}/${st.total || '?'}`
+      : st.state === 'done' ? ('auto-tag complete \u00b7 ' + what)
+      : st.state === 'error' ? ('auto-tag error: ' + (st.error || '')) : '';
+    if (msg && msg !== last) { setStatus(msg); last = msg; }
+    if (st.state === 'done') {
+      await loadLive(dirHandle);            // pick up the ROIs the worker added
+      if (currentIndex >= 0) draw();
+      setStatus('auto-tagged ' + what + ' \u00b7 ' + fn);
+      return;
+    }
+    if (st.state === 'error') return;
+  }
+  if (!sawAny) { showWorkerModal(); return; }
+  setStatus('auto-tag still running \u2014 watch the worker terminal');
+}
+
+// ---- worker modal: shown when auto-tagging gets no answer from the background worker ----
+// ---- Auto-tag ALL photos: pick detectors + override in a modal, then hand the job
+// to the same worker the single-photo button uses (photos: null = every photo).
+function tagAllProcs() {
+  const out = [];
+  if (document.getElementById('taWhibal').checked) out.push('whibal');
+  if (document.getElementById('taMunsell').checked) out.push('munsell');
+  return out;
+}
+function openTagAll() {
+  const m = document.getElementById('tagAllModal');
+  const close = () => { m.hidden = true; };
+  const summary = () => {
+    const procs = tagAllProcs();
+    const ov = document.getElementById('taOverride').checked;
+    const names = procs.map(p => p === 'whibal' ? 'WhiBal' : 'Munsell sheets');
+    document.getElementById('taSummary').textContent =
+      (names.length ? 'Will run: ' + names.join(' + ') : 'Select at least one detector.')
+      + ' \u00b7 ' + (ov
+        ? 'override existing: replaces the selected detectors\u2019 own ROIs on each photo'
+        : 'non-destructive: only adds tags where a photo has none yet')
+      + ' \u00b7 ' + PHOTOS.length + ' photos';
+  };
+  document.getElementById('tagAllGo').onclick = () => { close(); runTagAll(); };
+  document.getElementById('tagAllCancel').onclick = close;
+  m.onmousedown = (e) => { if (e.target === m) close(); };
+  ['taWhibal', 'taMunsell', 'taOverride'].forEach(id => {
+    document.getElementById(id).onchange = summary;
+  });
+  summary();
+  m.hidden = false;
+}
+
+async function runTagAll() {
+  const procs = tagAllProcs();
+  if (!procs.length) { setStatus('\u26a0 select at least one detector'); return; }
+  const override = document.getElementById('taOverride').checked;
+  const what = procs.map(p => p === 'whibal' ? 'cards' : 'chips').join(' + ');
+  if (!dirHandle) { setStatus('\u26a0 connect the data folder to auto-tag'); return; }
+  const runId = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  try {
+    await writeAnn();                       // flush pending edits before the worker reads
+    await writeDataFile('autotag-status.json', JSON.stringify({ state: 'starting', runId }));
+    await writeDataFile('autotag-request.json', JSON.stringify({
+      procs, override, photos: null, backup: true, runId, started: new Date().toISOString()
+    }));
+  } catch (e) { setStatus('auto-tag failed: ' + e.message); return; }
+
+  setStatus('auto-tagging ' + what + ' on ' + PHOTOS.length + ' photos\u2026');
+  const t0 = Date.now();
+  let last = '', sawAny = false;
+  // A full run is long, so unlike a single photo we do not give up once we have heard
+  // from the worker. We only fall back to the "start the worker" modal if NOTHING ever
+  // answers -- that is the real "it isn't running" signal.
+  while (Date.now() - t0 < 60 * 60 * 1000) {
+    await new Promise(r => setTimeout(r, 1500));
+    const txt = await readDataFile('autotag-status.json');
+    if (!txt) {
+      if (!sawAny && Date.now() - t0 > 45000) break;      // nobody is listening
+      continue;
+    }
+    let st; try { st = JSON.parse(txt); } catch (e) { continue; }
+    if (st.state === 'starting') continue;            // our own sentinel: not picked up yet
+    if (st.runId && st.runId !== runId) continue;     // stale status from another run
+    sawAny = true;
+    const msg = st.state === 'running'
+        ? `auto-tagging ${what} ${st.done || 0}/${st.total || '?'}` + (st.current ? ' \u00b7 ' + st.current : '')
+      : st.state === 'done'
+        ? ('auto-tag complete \u00b7 ' + what + ' \u00b7 ' + (st.updated || []).length + ' photos updated')
+      : st.state === 'error' ? ('auto-tag error: ' + (st.error || '')) : '';
+    if (msg && msg !== last) { setStatus(msg); last = msg; }
+    if (st.state === 'done') {
+      await loadLive(dirHandle);            // pick up the ROIs the worker added
+      if (currentIndex >= 0) draw();
+      const backed = st.backups && Object.keys(st.backups).length ? ' \u00b7 backed up' : '';
+      setStatus('auto-tagged ' + what + ' \u00b7 ' + (st.updated || []).length + ' photos updated' + backed);
+      return;
+    }
+    if (st.state === 'error') return;
+  }
+  if (!sawAny) { showWorkerModal(); return; }
+  setStatus('auto-tag still running \u2014 watch the worker terminal');
+}
+
+function showWorkerModal() {
+  const wm = document.getElementById('workerModal');
+  const close = () => { wm.hidden = true; setStatus('\u26a0 auto-tag did not run \u2014 see the ? menu for the command'); };
+  wm.hidden = false;
+  wm.querySelector('#workerOk').onclick = close;
+  wm.onmousedown = (e) => { if (e.target === wm) close(); };
+  window.addEventListener('keydown', function esc(e) {
+    if (e.key === 'Escape') { close(); window.removeEventListener('keydown', esc); }
+  });
+  setStatus('');
+}
+
+// ---- help modal: "?" opens it; OK, Escape, or clicking outside dismisses ----
+(function () {
+  const modal = document.getElementById('helpModal');
+  const open = () => { modal.hidden = false; document.getElementById('helpOk').focus(); };
+  const close = () => { modal.hidden = true; };
+  document.getElementById('helpBtn').onclick = open;
+  document.getElementById('helpOk').onclick = close;
+  modal.addEventListener('mousedown', e => { if (e.target === modal) close(); });   // outside the card
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+
+// ---- hamburger menu: click outside or Escape closes it ----
+document.addEventListener('click', () => {
+  const m = document.getElementById('actionMenu');
+  if (m) m.classList.remove('open');
+});
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const m = document.getElementById('actionMenu');
+  if (m) m.classList.remove('open');
+});
+})();
+</script>
+</body>
+</html>

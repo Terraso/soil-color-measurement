@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+whibal_colors.json
+whibal-previews/
+review-output/

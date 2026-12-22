@@ -1,0 +1,121 @@
+{
+  "complete_dataset": true,
+  "scored_photos": 252,
+  "positive_photos": 240,
+  "negative_photos": 12,
+  "accepted_positives": 240,
+  "correct_localizations_iou_0_50": 240,
+  "strict_localizations_iou_0_75": 240,
+  "false_positive_no_card_photos": 0,
+  "recall_iou_0_50": 1.0,
+  "strict_recall_iou_0_75": 1.0,
+  "no_card_acceptance_rate": 0.0,
+  "median_iou_accepted_positives": 0.9097242649798418,
+  "rejection_reasons_positives": {},
+  "by_device": {
+    "Apple iPhone 12": {
+      "positives": 129,
+      "correct_iou_0_50": 129,
+      "recall_iou_0_50": 1.0,
+      "negatives": 0,
+      "false_positives": 0
+    },
+    "Apple iPhone 13 Pro": {
+      "positives": 1,
+      "correct_iou_0_50": 1,
+      "recall_iou_0_50": 1.0,
+      "negatives": 1,
+      "false_positives": 0
+    },
+    "OnePlus CPH2513": {
+      "positives": 68,
+      "correct_iou_0_50": 68,
+      "recall_iou_0_50": 1.0,
+      "negatives": 0,
+      "false_positives": 0
+    },
+    "OnePlus OnePlus Nord N30 5G": {
+      "positives": 42,
+      "correct_iou_0_50": 42,
+      "recall_iou_0_50": 1.0,
+      "negatives": 0,
+      "false_positives": 0
+    },
+    "Samsung A24 - (soil with known munsell))": {
+      "positives": 0,
+      "correct_iou_0_50": 0,
+      "recall_iou_0_50": null,
+      "negatives": 11,
+      "false_positives": 0
+    }
+  },
+  "color_extraction": {
+    "gray": {
+      "photos": 128,
+      "median_delta_e00_vs_manual": 0.2898920174318622,
+      "p90_delta_e00_vs_manual": 0.7766819268752624,
+      "max_delta_e00_vs_manual": 0.9982570402357038,
+      "within_2_delta_e00": 1.0,
+      "within_5_delta_e00": 1.0,
+      "highlight_clipping_photos": 0,
+      "shadow_clipping_photos": 0
+    },
+    "black": {
+      "photos": 128,
+      "median_delta_e00_vs_manual": 0.41955622814081417,
+      "p90_delta_e00_vs_manual": 0.9839923645203252,
+      "max_delta_e00_vs_manual": 1.8588758319863183,
+      "within_2_delta_e00": 1.0,
+      "within_5_delta_e00": 1.0,
+      "highlight_clipping_photos": 0,
+      "shadow_clipping_photos": 8
+    },
+    "white": {
+      "photos": 128,
+      "median_delta_e00_vs_manual": 0.2422854246699453,
+      "p90_delta_e00_vs_manual": 0.7051582107793839,
+      "max_delta_e00_vs_manual": 1.1746875260849323,
+      "within_2_delta_e00": 1.0,
+      "within_5_delta_e00": 1.0,
+      "highlight_clipping_photos": 2,
+      "shadow_clipping_photos": 0
+    }
+  },
+  "color_extraction_errors": 0,
+  "template_sources": [
+    {
+      "name": "template_1",
+      "filename": "034-iOS-refYW-Inside-dry-c.HEIC",
+      "scene": "034|2024:02:19",
+      "features": 1306
+    },
+    {
+      "name": "template_2",
+      "filename": "036-iOS-refYW-Inside-dry-c.HEIC",
+      "scene": "036|2024:02:19",
+      "features": 1372
+    },
+    {
+      "name": "template_3",
+      "filename": "006-POST-iOS-Sunny-Direct-refPYWS-dry.HEIC",
+      "scene": "006|2026:09:10",
+      "features": 1596
+    }
+  ],
+  "excluded_template_scenes": [
+    "006|2026:09:10",
+    "034|2024:02:19",
+    "036|2024:02:19"
+  ],
+  "configuration": {
+    "max_image_edge": 1600,
+    "ratio_test": 0.72,
+    "ransac_threshold": 6.0,
+    "min_good_matches": 10,
+    "min_inliers": 8,
+    "min_inlier_ratio": 0.2,
+    "max_reprojection_error": 8.0,
+    "min_template_coverage": 0.01,
+    "runtime_seconds": 84.56
+  }
+}

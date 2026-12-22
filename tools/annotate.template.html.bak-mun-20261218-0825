@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soil Color ROI Annotation</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1a1a1a; background: #f4f4f4; }
+  header { background: #205d3b; color: #fff; padding: 10px 14px; }
+  header h1 { font-size: 16px; margin: 0 0 8px; }
+  #tools { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .tool { padding: 7px 11px; border: 2px solid rgba(0,0,0,.25); border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .tool.active { border-color: #fff; border-width: 3px; }
+  .tool u { text-decoration: underline; font-weight: 800; }
+  .sep { width: 1px; height: 24px; background: rgba(255,255,255,.4); margin: 0 4px; }
+  .actions { display: flex; gap: 7px; }
+  button.act { padding: 7px 11px; border-radius: 5px; border: 1px solid #fff; background: #fff; color: #205d3b; cursor: pointer; font-size: 12px; font-weight: 600; }
+  button.act.alt { background: transparent; color: #fff; }
+  .bar { padding: 7px 14px; background: #fff; border-bottom: 1px solid #ddd; font-size: 12px; color: #555; }
+  main { display: flex; height: calc(100vh - 150px); }
+  #sidebar { width: 250px; overflow-y: auto; background: #fff; border-right: 1px solid #ddd; flex-shrink: 0; }
+  .item { padding: 7px 10px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 11px; }
+  .item:hover { background: #f0f7f2; }
+  .item.active { background: #205d3b; color: #fff; }
+  .item .pid { font-weight: 600; }
+  .item .meta { opacity: .8; }
+  .rev { background:#e67e22; color:#fff; padding:1px 5px; border-radius:3px; font-size:9px; font-weight:700; }
+  .xrev { background:#c0392b; color:#fff; border:none; border-radius:3px; padding:1px 6px; cursor:pointer; font-size:10px; margin-left:3px; }
+  .xrev:hover { background:#992d22; }
+  #stage { flex: 1; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 12px; }
+  canvas { border: 1px solid #ccc; background: #eee; display: block; cursor: crosshair; }
+  #attrpanel { display: none; align-items: center; gap: 14px; padding: 7px 14px; background: #fffbe6; border-bottom: 1px solid #e6d9a0; font-size: 12px; flex-wrap: wrap; }
+  #attrpanel.show { display: flex; }
+  #attrpanel .grp { display: flex; align-items: center; gap: 5px; }
+  #attrpanel .grp > span { color: #7a6a2a; font-weight: 600; }
+  #attrpanel select, #attrpanel .seg { font-size: 12px; padding: 3px 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
+  #attrpanel .seg button { font-size: 11px; padding: 3px 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; border-radius: 3px; }
+  #attrpanel .seg button.on { background: #205d3b; color: #fff; border-color: #205d3b; }
+  #attrpanel .warn { color: #b34; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="loadBanner" style="display:none; background:#c0392b; color:#fff; padding:10px 14px; font:600 14px/1.4 -apple-system,sans-serif;"></div>
+<header>
+  <h1>Soil Color ROI — pick a type, then drag on the image</h1>
+  <div id="tools"></div>
+</header>
+<div class="bar"><b>Keys:</b> <b>1</b>&ndash;<b>0</b>/<b>m</b> pick a tool (underlined on each button) &middot; <b>&larr;/&rarr;</b> prev/next photo &middot; <b>Delete</b> remove. &mdash; Drag = rectangle &middot; <b>hold Shift = square</b> &middot; drag any corner after to fit perspective &middot; click to select. <b>Reference cards:</b> one ROI per card — draw each card (e.g. one in sun, one in shade) and set its <b>light</b>; drawing an exact same-type+same-tag card replaces it. <b>Soil:</b> one ROI per sample &mdash; draw it, then set its <b>sample / state / light</b> in the yellow bar (click a soil ROI to edit). &mdash; <span class="rev">REVIEW</span> photos stay visible even when filtering; press <b>x</b> on one to clear the tag (updates the manifest).</div>
+<div id="attrpanel">
+  <div class="grp"><span id="attrTitle">ROI</span></div>
+  <div class="grp" id="attrSampleGrp"><span>Sample</span><select id="attrSample"></select></div>
+  <div class="grp" id="attrStateGrp"><span>State</span><span class="seg" id="attrState"><button data-v="Dry">Dry</button><button data-v="Wet">Wet</button><button data-v="">—</button></span></div>
+  <div class="grp"><span>Light</span><span class="seg" id="attrLight"><button data-v="Direct">Sun</button><button data-v="Shade">Shade</button><button data-v="">—</button></span></div>
+  <div class="grp" id="attrWarn"></div>
+</div>
+<main>
+  <div id="sidebar"></div>
+  <div id="stage"><canvas id="canvas"></canvas></div>
+</main>
+<script>
+const PHOTOS = __PHOTOS__;
+const MANIFEST = __MANIFEST__;
+const ROI_TYPES = __ROI_TYPES__;
+const typeByName = Object.fromEntries(ROI_TYPES.map(t => [t.name, t]));
+
+// Hotkeys: number keys (and 'm' for Munsell) select the active tool so you can draw
+// without reaching for the mouse. Shown on each tool button.
+const HOTKEYS = { '1': 'Soil', '2': 'WhiBal (Gray)', '3': 'WhiBal (Black)', '4': 'WhiBal (White)',
+  '5': 'Spyder Grey', '6': 'SpyderChecker24', '7': 'WhiBal (Full)', '8': 'Printer paper',
+  '9': '18% Gray', '0': 'Yellow Postit', 'm': 'Munsell 7.5 YR' };
+const HOTKEY_BY_TOOL = Object.fromEntries(Object.entries(HOTKEYS).map(([k, t]) => [t, k]));
+
+// annotations: filename -> { rois: { typeName: {pts:[{x,y}x4]} } }
+let annotations = __ANNOTATIONS__;   // embedded last-saved state so the tool starts populated (not blank)
+const dirty = new Set();             // photos edited since load; these keep your live version on connect
+function markDirty() { const p = current(); if (p) dirty.add(key(p)); }
+let hideAnnotated = false;
+let currentIndex = -1;
+let activeType = ROI_TYPES[0].name;
+let img = new Image();
+let displayScale = 1;
+let selected = null;   // type name of selected ROI
+let dragging = null;
+
+const key = p => p.filename;
+const current = () => PHOTOS[currentIndex];
+function curAnn() {
+  const p = current(); if (!p) return null;
+  if (!annotations[key(p)]) annotations[key(p)] = { rois: {} };
+  return annotations[key(p)];
+}
+
+function buildTools() {
+  const wrap = document.getElementById('tools');
+  wrap.innerHTML = '';
+  ROI_TYPES.forEach((t, i) => {
+    if (i > 0 && ROI_TYPES[i].role === 'soil' && ROI_TYPES[i-1].role !== 'soil') { const s=document.createElement('div'); s.className='sep'; wrap.appendChild(s); } // before soils
+    const b = document.createElement('button');
+    b.className = 'tool' + (t.name === activeType ? ' active' : '');
+    b.style.background = t.color;
+    b.style.color = t.text;
+    const hk = HOTKEY_BY_TOOL[t.name];
+    b.innerHTML = (hk ? `<u>${hk}</u> ` : '') + t.name;
+    b.title = hk ? `hotkey: ${hk}` : t.name;
+    b.onclick = () => { activeType = t.name; buildTools(); };
+    wrap.appendChild(b);
+  });
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.innerHTML = `<button class="act alt" id="clearAllBtn" title="clear every ROI on this photo">Clear all</button><button class="act alt" id="deleteBtn">Delete</button><button class="act" id="copyPrevBtn" title="copy ROIs from the previous photo">Copy prev</button><button class="act" id="copyWhiBtn" title="copy WhiBal Black + White ROIs from the previous photo">Copy WhiBal B/W</button><button class="act" id="saveBtn">Save</button><button class="act alt" id="loadBtn">Load</button><button class="act" id="connectBtn" title="auto-save to the project data/ folder (Chrome/Edge)">Connect data folder</button><input type="file" id="loadInput" accept="application/json" style="display:none">`;
+  wrap.appendChild(actions);
+  const status = document.createElement('span');
+  status.id = 'saveStatus';
+  status.style.cssText = 'margin-left:auto;font-size:11px;color:#2a7;padding-left:10px';
+  status.textContent = statusText;
+  wrap.appendChild(status);
+  document.getElementById('clearAllBtn').onclick = clearAll;
+  document.getElementById('deleteBtn').onclick = deleteSelected;
+  document.getElementById('copyPrevBtn').onclick = copyFromPrev;
+  document.getElementById('copyWhiBtn').onclick = copyWhiFromPrev;
+  document.getElementById('saveBtn').onclick = save;
+  document.getElementById('loadBtn').onclick = () => document.getElementById('loadInput').click();
+  document.getElementById('loadInput').onchange = load;
+  document.getElementById('connectBtn').onclick = connectFolder;
+}
+
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '';
+  const fdiv = document.createElement('div');
+  fdiv.className = 'filter';
+  fdiv.innerHTML = `<label><input type="checkbox" id="hideAnn" ${hideAnnotated?'checked':''}> hide already-annotated</label>`;
+  sb.appendChild(fdiv);
+  document.getElementById('hideAnn').onchange = (e) => { hideAnnotated = e.target.checked; buildSidebar(); };
+  PHOTOS.forEach((p, i) => {
+    const a = annotations[key(p)];
+    const n = a ? Object.keys(a.rois).length : 0;
+    if (hideAnnotated && n > 0 && !p.needsReview && i !== currentIndex) return;  // hide annotated (but keep review-flagged + current)
+    const div = document.createElement('div');
+    div.className = 'item' + (i === currentIndex ? ' active' : '');
+    const rev = p.needsReview ? ' <span class="rev">REVIEW</span> <button class="xrev" title="mark reviewed &mdash; clears the tag">x</button>' : '';
+    div.innerHTML = `<div class="pid">${p.id} · ${p.gt}${rev}</div><div class="meta">${p.state} · ${p.device} · ${p.lighting}${n?' · '+n+' ROI':' · <b>no ROI</b>'}</div>`;
+    div.onclick = () => selectPhoto(i);
+    const xb = div.querySelector('.xrev');
+    if (xb) xb.onclick = (e) => { e.stopPropagation(); clearReview(i); };
+    sb.appendChild(div);
+  });
+}
+
+function buildAttr() {
+  const panel = document.getElementById('attrpanel');
+  const ann = curAnn();
+  const roi = ann && selected ? ann.rois[selected] : null;
+  if (!roi || (roi.role !== 'soil' && roi.role !== 'ref')) { panel.classList.remove('show'); return; }
+  panel.classList.add('show');
+  const isSoil = roi.role === 'soil';
+  document.getElementById('attrTitle').textContent = isSoil ? 'Soil ROI' : ('Reference: ' + (roi.type || selected));
+  document.getElementById('attrSampleGrp').style.display = isSoil ? '' : 'none';
+  document.getElementById('attrStateGrp').style.display = isSoil ? '' : 'none';
+  if (isSoil) {
+    const p = current();
+    const samples = (p && p.samples) || [];
+    const sel = document.getElementById('attrSample');
+    sel.innerHTML = '<option value="">(pick)</option>' +
+      samples.map(s => `<option value="${s}"${roi.sample === s ? ' selected' : ''}>${s}</option>`).join('');
+    if (roi.sample && !samples.includes(roi.sample)) sel.innerHTML += `<option value="${roi.sample}" selected>${roi.sample}</option>`;
+    sel.onchange = () => { roi.sample = sel.value; markDirty(); draw(); buildAttr(); scheduleAutoSave(); };
+    wireSeg('attrState', roi.state, v => { roi.state = v; markDirty(); draw(); buildAttr(); scheduleAutoSave(); });
+    document.getElementById('attrWarn').innerHTML =
+      roi.state ? '' : '<span class="warn">⚠ state not set &mdash; this ROI won’t be scored</span>';
+  } else {
+    document.getElementById('attrWarn').innerHTML = '';
+  }
+  wireSeg('attrLight', roi.light, v => { roi.light = v; markDirty(); draw(); buildAttr(); scheduleAutoSave(); });
+}
+function wireSeg(id, cur, onSet) {
+  const seg = document.getElementById(id);
+  const cv = cur || '';
+  seg.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === cv);
+    b.onclick = () => onSet(b.dataset.v);
+  });
+}
+
+function copyFromPrev() {
+  if (currentIndex <= 0) return;
+  const prev = PHOTOS[currentIndex-1], pa = annotations[key(prev)];
+  if (!pa || !Object.keys(pa.rois).length) { alert('previous photo has no ROIs'); return; }
+  const rois = cloneRois(pa.rois);
+  annotations[key(current())] = { rois };
+  selected = null;
+  markDirty(); draw(); buildSidebar(); buildAttr(); scheduleAutoSave();
+}
+
+function copyWhiFromPrev() {
+  if (currentIndex <= 0) return;
+  const prev = PHOTOS[currentIndex-1], pa = annotations[key(prev)];
+  if (!pa || !pa.rois) { alert('previous photo has no ROIs'); return; }
+  const want = ['WhiBal (Black)', 'WhiBal (White)'];
+  const have = want.filter(k => pa.rois[k]);
+  if (!have.length) { alert('previous photo has no WhiBal Black/White ROIs'); return; }
+  const cur = annotations[key(current())] || { rois: {} };
+  cur.rois = cur.rois || {};
+  for (const k of have) cur.rois[k] = { ...pa.rois[k], pts: pa.rois[k].pts.map(pt => ({...pt})) };  // merge only B/W, leave soil/grey as-is
+  annotations[key(current())] = cur;
+  selected = null;
+  markDirty(); draw(); buildSidebar(); buildAttr(); scheduleAutoSave();
+}
+
+function selectPhoto(i) {
+  currentIndex = i;
+  const p = current();
+  if (!annotations[key(p)] && i > 0) {
+    const prev = PHOTOS[i-1], pa = annotations[key(prev)];
+    if (pa && Object.keys(pa.rois).length) {
+      annotations[key(p)] = { rois: cloneRois(pa.rois) };
+      scheduleAutoSave();
+    }
+  }
+  selected = null;
+  img = new Image();
+  img.onload = () => draw();
+  img.src = p.path;
+  buildSidebar();
+  buildAttr();
+}
+
+function imgRot() { return (img.width > img.height) ? 90 : 0; }  // rotate landscape -> portrait
+function toDisp(x, y) {  // original-image coords -> rotated display coords
+  return imgRot() === 90 ? { x: img.height - y, y: x } : { x: x, y: y };
+}
+function toOrig(dx, dy) {  // rotated display coords -> original-image coords
+  return imgRot() === 90 ? { x: dy, y: img.height - dx } : { x: dx, y: dy };
+}
+
+function roiStyle(name, roi) {
+  if (roi && roi.role === 'soil') return typeByName['Soil'] || {color: '#c8a87c', text: '#111111'};
+  return typeByName[(roi && roi.type) || name] || {color: '#000', text: '#fff'};
+}
+function roiLabel(name, roi) {
+  if (roi && roi.role === 'soil') {
+    const s = [roi.sample || '?', roi.state, roi.light].filter(Boolean).join(' ');
+    return roi.state ? s : '⚠ ' + s;   // ⚠ = incomplete soil ROI (no state yet)
+  }
+  return [ (roi && roi.type) || name, roi && roi.light ].filter(Boolean).join(' ');
+}
+function nextSoilKey(rois) { let n = 1; while (rois['soil_' + n]) n++; return 'soil_' + n; }
+function nextRefKey(rois, type) { if (!rois[type]) return type; let n = 2; while (rois[type + ' #' + n]) n++; return type + ' #' + n; }
+function defaultSample() { const p = current(); return (p && p.samples && p.samples.length === 1) ? p.samples[0] : ''; }
+function defaultState() { const p = current(); if (!p) return ''; return (p.dryPresent && !p.wetPresent) ? 'Dry' : (p.wetPresent && !p.dryPresent) ? 'Wet' : ''; }
+function defaultLight() { const p = current(); return (p && p.lightTypes && p.lightTypes.length === 1) ? p.lightTypes[0] : ''; }
+function cloneRois(rois) { const out = {}; for (const k in rois) out[k] = { ...rois[k], pts: rois[k].pts.map(pt => ({...pt})) }; return out; }
+function draw() {
+  const canvas = document.getElementById('canvas');
+  const maxW = Math.max(120, document.getElementById('stage').clientWidth - 26);
+  if (!img.width) return;
+  const rot = imgRot();
+  const rotW = rot ? img.height : img.width;
+  const rotH = rot ? img.width : img.height;
+  displayScale = Math.min(maxW / rotW, 1);
+  canvas.width = Math.round(rotW * displayScale);
+  canvas.height = Math.round(rotH * displayScale);
+  const ctx = canvas.getContext('2d');
+  // one transform: ORIGINAL image coords -> canvas (rotates landscape to portrait)
+  const setT = () => (rot === 90)
+    ? ctx.setTransform(0, displayScale, -displayScale, 0, img.height * displayScale, 0)
+    : ctx.setTransform(displayScale, 0, 0, displayScale, 0, 0);
+  setT();
+  ctx.drawImage(img, 0, 0);
+  const ann = curAnn();
+  if (ann) {
+    // ROI outlines + handles drawn UNDER the same transform -> guaranteed to
+    // rotate/move with the image.
+    for (const name of roiOrder(ann.rois)) {
+      const roi = ann.rois[name], t = roiStyle(name, roi);
+      const sel = selected === name, pts = roi.pts;
+      ctx.lineWidth = (sel ? 5 : 3) / displayScale;
+      ctx.strokeStyle = t.color;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let k=1;k<pts.length;k++) ctx.lineTo(pts[k].x, pts[k].y);
+      ctx.closePath(); ctx.stroke();
+      const hs = 5 / displayScale;
+      pts.forEach(c => {
+        ctx.fillStyle = t.color; ctx.fillRect(c.x-hs, c.y-hs, 2*hs, 2*hs);
+        ctx.strokeStyle='#fff'; ctx.lineWidth=1/displayScale; ctx.strokeRect(c.x-hs, c.y-hs, 2*hs, 2*hs);
+      });
+    }
+  }
+  // labels upright in canvas coords
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (ann) {
+    for (const name of roiOrder(ann.rois)) {
+      const roi = ann.rois[name], t = roiStyle(name, roi);
+      const p = roi.pts[0], d = toDisp(p.x, p.y);
+      label(ctx, d.x*displayScale, d.y*displayScale, roiLabel(name, roi), t.color, t.text);
+    }
+  }
+}
+
+function label(ctx, x, y, text, bg, fg) {
+  ctx.font = '12px sans-serif';
+  const w = ctx.measureText(text).width + 10;
+  ctx.fillStyle = bg; ctx.fillRect(x, y-18, w, 18);
+  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1; ctx.strokeRect(x, y-18, w, 18);
+  ctx.fillStyle = fg; ctx.fillText(text, x+5, y-5);
+}
+
+const canvas = document.getElementById('canvas');
+let shiftHeld = false;
+window.addEventListener('keydown', e => {
+  if (e.key === 'Shift') shiftHeld = true;
+  if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelected(); return; }
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') return;  // don't hijack typing
+  const k = e.key || '';
+  const tool = HOTKEYS[k] || HOTKEYS[k.toLowerCase()];
+  if (tool && typeByName[tool]) {
+    activeType = tool; buildTools(); e.preventDefault();
+  } else if (k === 'ArrowLeft' && currentIndex > 0) {
+    selectPhoto(currentIndex - 1); e.preventDefault();
+  } else if (k === 'ArrowRight' && currentIndex < PHOTOS.length - 1) {
+    selectPhoto(currentIndex + 1); e.preventDefault();
+  }
+});
+window.addEventListener('keyup', e => { if (e.key==='Shift') shiftHeld=false; });
+
+function canvasPt(e) {
+  const rect = canvas.getBoundingClientRect();
+  const dx = (e.clientX-rect.left)/displayScale, dy = (e.clientY-rect.top)/displayScale;
+  return toOrig(dx, dy);  // store ROI corners in original-image coords (run_eval reads those)
+}
+
+function hitCorner(roi, pt) {
+  const tol = 13/displayScale;
+  for (let i=0;i<roi.pts.length;i++) if (Math.abs(roi.pts[i].x-pt.x)<tol && Math.abs(roi.pts[i].y-pt.y)<tol) return i;
+  return -1;
+}
+function hitRoi(pt, rois) {
+  for (const name of roiOrder(rois).reverse()) if (pointInQuad(pt, rois[name].pts)) return name;
+  return null;
+}
+function pointInQuad(pt, p) {
+  let inside=false;
+  for (let i=0,j=p.length-1;i<p.length;j=i++) {
+    if (((p[i].y>pt.y)!==(p[j].y>pt.y)) && (pt.x < (p[j].x-p[i].x)*(pt.y-p[i].y)/(p[j].y-p[i].y)+p[i].x)) inside=!inside;
+  }
+  return inside;
+}
+function rectPts(x0,y0,x1,y1) {
+  return [{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
+}
+// Draw/hit z-order: WhiBal (Full) is the big card at the bottom; WhiBal (Black) and
+// (White) are small patches that sit ON TOP so you can adjust them without grabbing Full.
+// Returns names bottom -> top; reverse() it for hit-testing (top first).
+function roiOrder(rois) {
+  const rank = k => { const n = (rois[k] && rois[k].type) || k; return n === 'WhiBal (Full)' ? 0 : (n === 'WhiBal (Black)' || n === 'WhiBal (White)') ? 2 : 1; };
+  return Object.keys(rois).sort((a, b) => rank(a) - rank(b));
+}
+
+canvas.addEventListener('mousedown', e => {
+  const pt = canvasPt(e); shiftHeld = e.shiftKey;
+  const ann = curAnn(); if (!ann) return;
+
+  // 1) any corner handle -> select that ROI and drag that corner (free / perspective)
+  for (const name of roiOrder(ann.rois).reverse()) {
+    const ci = hitCorner(ann.rois[name], pt);
+    if (ci>=0) {
+      selected = name;
+      activeType = (ann.rois[name].role === 'soil') ? 'Soil' : ((ann.rois[name].type) || name);
+      buildTools(); buildAttr();
+      dragging = {mode:'corner', name, corner:ci};
+      draw(); return;
+    }
+  }
+  // 2) inside a ROI -> select and move it (and make its type active for the next draw)
+  const hitName = hitRoi(pt, ann.rois);
+  if (hitName) {
+    selected = hitName;
+    activeType = (ann.rois[hitName].role === 'soil') ? 'Soil' : ((ann.rois[hitName].type) || hitName);
+    buildTools(); buildAttr();
+    dragging = {mode:'move', name:hitName, start:ann.rois[hitName].pts.map(p=>({...p})), pt};
+    draw(); return;
+  }
+  // 3) empty space -> create the ROI for the active type. For a reference, only
+  // replace an existing ROI if it is an EXACT duplicate (same type AND same set
+  // tag); otherwise add a new one so the same card can appear in sun and shade.
+  const isSoil = typeByName[activeType] && typeByName[activeType].role === 'soil';
+  let newKey;
+  if (isSoil) {
+    newKey = nextSoilKey(ann.rois);
+    ann.rois[newKey] = { role: 'soil', sample: defaultSample(), state: defaultState(), light: defaultLight(), pts: rectPts(pt.x, pt.y, pt.x, pt.y) };
+  } else {
+    const t = activeType, nl = defaultLight();
+    let dupKey = null;
+    if (nl) { for (const k in ann.rois) { const r = ann.rois[k]; if (r.role === 'ref' && ((r.type || k) === t) && r.light === nl) { dupKey = k; break; } } }
+    newKey = dupKey || nextRefKey(ann.rois, t);
+    ann.rois[newKey] = { role: 'ref', type: t, light: nl, pts: rectPts(pt.x, pt.y, pt.x, pt.y) };
+  }
+  selected = newKey;
+  dragging = {mode:'create', name:newKey, anchor:pt};
+  markDirty(); draw(); buildAttr();
+});
+
+function applyShift(x0,y0,x1,y1,shift) {
+  let w=x1-x0, h=y1-y0;
+  if (shift) { const side=Math.max(Math.abs(w),Math.abs(h)); w=Math.sign(w||1)*side; h=Math.sign(h||1)*side; }
+  return rectPts(x0, y0, x0+w, y0+h);
+}
+
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const ann = curAnn(); if (!ann) return;
+  const pt = canvasPt(e); shiftHeld = e.shiftKey;
+  const roi = ann.rois[dragging.name]; if (!roi) return;
+
+  if (dragging.mode==='create') {
+    roi.pts = applyShift(dragging.anchor.x, dragging.anchor.y, pt.x, pt.y, shiftHeld);
+  } else if (dragging.mode==='corner') {
+    roi.pts[dragging.corner] = {x:pt.x, y:pt.y};   // free corner (perspective)
+  } else if (dragging.mode==='move') {
+    const dx=pt.x-dragging.pt.x, dy=pt.y-dragging.pt.y;
+    roi.pts = dragging.start.map(p => ({x:p.x+dx, y:p.y+dy}));
+  }
+  markDirty(); draw();
+});
+
+window.addEventListener('mouseup', () => { dragging=null; shiftHeld=false; scheduleAutoSave(); });
+
+function deleteSelected() {
+  const ann = curAnn(); if (!ann || !selected) return;
+  delete ann.rois[selected];
+  selected=null; markDirty(); draw(); buildSidebar(); buildAttr(); scheduleAutoSave();
+}
+function clearAll() {
+  const ann = curAnn(); if (!ann) return;
+  if (!Object.keys(ann.rois).length) return;
+  if (!confirm('Remove all ROIs on this photo?')) return;
+  ann.rois = {};
+  selected = null;
+  markDirty(); draw(); buildSidebar(); buildAttr(); scheduleAutoSave();
+}
+// ---- auto-save to a chosen folder (File System Access API, Chrome/Edge) ----
+let dirHandle = null;
+let saveTimer = null;
+let statusText = '';
+let liveLoaded = false;   // true once the live annotations.json has been read this session
+let canWrite = false;     // only write when the live file was loaded (or is absent) — never clobber it
+function setStatus(msg) { statusText = msg; const el = document.getElementById('saveStatus'); if (el) el.textContent = msg; }
+function showBanner(msg) { const b = document.getElementById('loadBanner'); if (b) { b.textContent = '\u26a0 ' + msg; b.style.display = 'block'; } }
+function hideBanner() { const b = document.getElementById('loadBanner'); if (b) b.style.display = 'none'; }
+// Preserve a timestamped copy of the current annotations.json BEFORE we load / overwrite it.
+async function backupBeforeLoad(handle, text) {
+  try {
+    const dir = await handle.getDirectoryHandle('backups', { create: true });
+    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+    const fh = await dir.getFileHandle('annotations.pre-load-' + ts + '.json', { create: true });
+    const w = await fh.createWritable(); await w.write(text); await w.close();
+    const names = [];
+    for await (const [name] of dir.entries()) if (name.startsWith('annotations.pre-load-')) names.push(name);
+    names.sort();
+    for (const old of names.slice(0, Math.max(0, names.length - 20))) await dir.removeEntry(old);
+    return true;
+  } catch (e) { return false; }
+}
+
+// Always load the folder's live annotations.json and make it the working set.
+// Returns 'loaded' (file read), 'absent' (no file — safe to create), or 'error' (couldn't read — never overwrite).
+async function loadLive(handle) {
+  try {
+    const fh = await handle.getFileHandle('annotations.json');
+    const txt = await (await fh.getFile()).text();
+    await backupBeforeLoad(handle, txt);           // <-- backup BEFORE loading
+    const loaded = JSON.parse(txt);
+    const merged = {};
+    for (const k of new Set([...Object.keys(loaded), ...Object.keys(annotations)])) {
+      const brow = annotations[k];
+      merged[k] = (dirty.has(k) && brow) ? brow : (loaded[k] || brow);
+    }
+    annotations = merged;
+    dirty.clear();
+    liveLoaded = true; canWrite = true;
+    hideBanner();
+    buildSidebar(); if (currentIndex >= 0) draw();
+    return 'loaded';
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') { canWrite = true; return 'absent'; }
+    return 'error';
+  }
+}
+
+// Remember the chosen folder handle (IndexedDB) so the tool auto-connects next time.
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('soil-annotate', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function idbSet(k, v) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(v, k);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+async function idbGet(k) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readonly');
+    const rq = tx.objectStore('kv').get(k);
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+  });
+}
+
+// The project data/ folder holds manifest.csv — that's how we confirm the right folder.
+async function isDataFolder(handle) {
+  try { await handle.getFileHandle('manifest.csv'); return true; } catch (e) { return false; }
+}
+
+async function connectFolder() {
+  if (!window.showDirectoryPicker) { setStatus('auto-save needs Chrome/Edge'); return; }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    if (!(await isDataFolder(handle))) {
+      setStatus('⚠ pick the data/ folder (the one containing manifest.csv)');
+      return;
+    }
+    dirHandle = handle;
+    await idbSet('dir', handle);
+    const st = await loadLive(handle);
+    if (st === 'error') { setStatus('\u26a0 could not read annotations.json \u2014 NOT auto-saving (to protect it)'); showBanner('Connected, but your live annotations.json could not be read. Auto-save is OFF so it will not be overwritten.'); return; }
+    setStatus('auto-saving to data/');
+    writeAnn();
+  } catch (e) { setStatus('folder not selected'); }
+}
+
+// Auto-reconnect to the remembered data/ folder on load (no re-picking).
+async function tryAutoConnect() {
+  try {
+    const handle = await idbGet('dir');
+    if (!handle) return false;
+    // Try a direct read first (persistent permission usually allows it without a prompt).
+    let st = await loadLive(handle);
+    if (st === 'error') {
+      const perm = await handle.requestPermission({ mode: 'readwrite' });
+      if (perm === 'granted') st = await loadLive(handle);
+    }
+    if (!(await isDataFolder(handle))) return false;
+    dirHandle = handle;
+    if (st === 'error') { setStatus('\u26a0 could not read annotations.json \u2014 NOT auto-saving (to protect it)'); return false; }
+    setStatus('auto-saving to data/');
+    return true;
+  } catch (e) { return false; }
+}
+async function writeAnn() {
+  if (!dirHandle) return false;
+  if (!canWrite) { setStatus('\u26a0 not saving \u2014 live annotations.json was not loaded (protecting it)'); return false; }
+  try {
+    const fh = await dirHandle.getFileHandle('annotations.json', { create: true });
+    const w = await fh.createWritable();
+    await w.write(JSON.stringify(annotations, null, 2));
+    await w.close();
+    setStatus('auto-saved ' + new Date().toLocaleTimeString());
+    return true;
+  } catch (e) { setStatus('save error: ' + e.message); return false; }
+}
+function serializeCSV(cols, rows) {
+  const esc = v => { v = (v == null) ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const lines = [cols.map(esc).join(',')];
+  for (const r of rows) lines.push(cols.map(c => esc(r[c])).join(','));
+  return lines.join('\n') + '\n';
+}
+async function writeManifest() {
+  if (!dirHandle) return false;
+  try {
+    const fh = await dirHandle.getFileHandle('manifest.csv', { create: true });
+    const w = await fh.createWritable();
+    await w.write(serializeCSV(MANIFEST.cols, MANIFEST.rows));
+    await w.close();
+    setStatus('manifest updated ' + new Date().toLocaleTimeString());
+    return true;
+  } catch (e) { setStatus('manifest save error: ' + e.message); return false; }
+}
+function clearReview(i) {
+  const p = PHOTOS[i]; if (!p) return;
+  p.needsReview = false;
+  const mr = (MANIFEST.rows || []).find(r => r.filename === p.filename);
+  if (mr) mr.needs_review = '';
+  buildSidebar(); if (currentIndex >= 0) draw();
+  writeManifest();
+}
+function scheduleAutoSave() {
+  if (!dirHandle || !canWrite) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeAnn, 800);
+}
+
+function save() {
+  if (dirHandle) { writeAnn(); return; }  // auto-save into the connected folder
+  const blob = new Blob([JSON.stringify(annotations, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='annotations.json'; a.click();
+}
+function load(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ annotations=JSON.parse(r.result); if(currentIndex>=0) draw(); buildSidebar(); };
+  r.readAsText(f);
+}
+
+window.addEventListener('resize', () => { if (img.src) draw(); });
+window.addEventListener('load', async () => { if (img.src) draw(); const ok = await tryAutoConnect(); if (!ok) showBanner('Showing a built-in snapshot \u2014 your latest saved work is NOT loaded. Click \u201cConnect data folder\u201d to load it.'); });
+buildTools();
+buildSidebar();
+if (PHOTOS.length) selectPhoto(0);
+</script>
+</body>
+</html>

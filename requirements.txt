@@ -1,0 +1,11 @@
+# Soil-color evaluation — Python dependencies (pinned for reproducibility).
+# Python 3.9+. Install:  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+colour-science==0.4.4
+ImageIO==2.37.2
+numpy==1.26.4
+opencv-python==5.0.0.93
+openpyxl==3.1.5
+pillow==11.3.0
+pillow_heif==1.1.1
+rawpy==0.27.1
+scipy==1.13.1

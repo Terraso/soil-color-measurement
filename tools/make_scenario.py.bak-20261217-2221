@@ -1,0 +1,389 @@
+import sys as _sys, os as _os
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+from paths import DATA, OUT, ROOT  # noqa
+#!/usr/bin/env python3
+"""
+Generate scenario.html — a "build your own scenario" tool. Embeds the results and
+lets the user filter by weather, light type, soil state, reference, device, source,
+sun-elevation bucket and sample. Shows average rounded dE00 + n for the filtered set,
+plus a filterable "Measured vs Actual" calibration scatter and the "Bias Correction -
+Candidate Plus" curves. Read-only w.r.t. data.
+"""
+import csv, json, math, os, re
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+def rr(x):
+    return round(x, 3) if x is not None else None
+
+def f(v):
+    try:
+        return float(v)
+    except Exception:
+        return None
+
+# ---- Munsell notation -> (hue 0-100, value, chroma) ----
+HUE_FAMS = ['R', 'YR', 'Y', 'GY', 'G', 'BG', 'B', 'PB', 'P', 'RP']
+def parse_mun(s):
+    s = (s or '').strip()
+    if not s: return None
+    if s[:1] in ('N', 'n'):
+        m = re.match(r'^N\s*([\d.]+)', s)
+        return (None, float(m.group(1)), 0.0) if m else None
+    m = re.match(r'^([\d.]+)(YR|GY|BG|PB|RP|R|Y|G|B|P)\s+([\d.]+)\s*/\s*([\d.]+)', s, re.I)
+    if not m: return None
+    num = float(m.group(1)); fam = m.group(2).upper()
+    fi = HUE_FAMS.index(fam) if fam in HUE_FAMS else 0
+    return (fi * 10.0 + num, float(m.group(3)), float(m.group(4)))
+
+def unwrap(meas, true, span=100.0):
+    return true + ((meas - true + span / 2) % span - span / 2)
+
+rows = list(csv.DictReader(open(os.path.join(OUT, 'results.csv'))))
+man_ang = {r['filename']: r.get('angle', '') for r in csv.DictReader(open(os.path.join(DATA, 'manifest.csv')))}
+data = []
+comp_lo = {'value': [1e9, -1e9], 'chroma': [1e9, -1e9], 'hue': [1e9, -1e9]}
+def note_range(comp, v):
+    if v is None: return
+    comp_lo[comp][0] = min(comp_lo[comp][0], v); comp_lo[comp][1] = max(comp_lo[comp][1], v)
+
+for r in rows:
+    prod = f(r.get('production_rounded_dE00'))
+    cand = f(r.get('candidate_rounded_dE00'))
+    if prod is None or cand is None:
+        continue
+    tp = parse_mun(r.get('truth_munsell'))
+    if tp is None:
+        continue
+    th, tv, tc = tp          # hue, value, chroma
+    def comps(mun):
+        mp = parse_mun(mun)
+        if mp is None: return None
+        mh, mv, mc = mp
+        if mh is not None and th is not None: mh = unwrap(mh, th)
+        for comp, v in zip(('value', 'chroma', 'hue'), (mv, mc, mh)):
+            note_range(comp, v)
+        return [mv, mc, mh]
+    tarr = [tv, tc, th]
+    for comp, v in zip(('value', 'chroma', 'hue'), tarr):
+        note_range(comp, v)
+    parr = comps(r.get('production_munsell'))
+    carr = comps(r.get('candidate_munsell'))
+    aarr = comps(r.get('alternate_munsell'))
+    alt = f(r.get('alternate_rounded_dE00'))
+    ang = f(r.get('angle')) or f(man_ang.get(r.get('filename'), ''))
+    bucket = 'n/a' if ang is None else f'{(max(0, min(89, int(ang))) // 15) * 15}-{(max(0, min(89, int(ang))) // 15) * 15 + 15}'
+    data.append({
+        'id': r.get('id', ''), 'src': (r.get('source') or '?').upper(),
+        'soil': r.get('state') or r.get('soil_roi') or '?', 'ref': r.get('ref', ''),
+        'light': r.get('lighting') or '?', 'ltype': r.get('light_type') or '?',
+        'io': r.get('io') or '?', 'dev': r.get('device') or '?', 'ang': bucket,
+        'prod': round(prod, 3), 'cand': round(cand, 3),
+        'alt': round(alt, 3) if alt is not None else None,
+        'sprod': rr(f(r.get('production_rounded_dE00_spectro'))), 'scand': rr(f(r.get('candidate_rounded_dE00_spectro'))), 'salt': rr(f(r.get('alternate_rounded_dE00_spectro'))),
+        'bprod': rr(f(r.get('production_rounded_dE00_book'))), 'bcand': rr(f(r.get('candidate_rounded_dE00_book'))), 'balt': rr(f(r.get('alternate_rounded_dE00_book'))),
+        't': tarr, 'p': parr, 'c': carr, 'a': aarr,
+        'tmun': r.get('truth_munsell'), 'pmun': r.get('production_munsell'),
+        'cmun': r.get('candidate_munsell'), 'amun': r.get('alternate_munsell'),
+    })
+
+CATS = [('light', 'Weather'), ('ltype', 'Light type'), ('io', 'Inside/Outside'),
+        ('soil', 'Soil state'), ('ref', 'Reference'), ('src', 'Source (RAW/POST)'),
+        ('ang', 'Sun elevation'), ('dev', 'Device'), ('id', 'Sample')]
+opts = {}
+for k, _ in CATS:
+    opts[k] = sorted({d[k] for d in data})
+
+# stable axis ranges for the scatter (from all rows) so slicing doesn't jump the axes
+def padrange(lo, hi):
+    if lo > hi: return [0, 1]
+    if hi == lo: hi = lo + 1
+    p = (hi - lo) * 0.05
+    return [lo - p, hi + p]
+SCALER = {k: padrange(comp_lo[k][0], comp_lo[k][1]) for k in comp_lo}
+
+# ---- bias-correction curves (global; from the fitted map) ----
+def svg_line(pts, color, w=2.0, dash=''):
+    d = 'M ' + ' L '.join(f'{x:.1f},{y:.1f}' for x, y in pts)
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}"{" stroke-dasharray=" + chr(34) + dash + chr(34) if dash else ""}/>'
+
+def correction_panel(title, data, xlab, ylab, W=360, H=340):
+    if not data: return ''
+    ml, mr, mt, mb = 52, 12, 28, 44
+    pw, ph = W-ml-mr, H-mt-mb
+    xs = [x for x, _ in data]; ys = [y for _, y in data]
+    xlo, xhi = min(0.0, min(xs)), max(xs); xhi += (xhi-xlo)*0.05 or 1.0
+    ym = (max(abs(min(ys)), abs(max(ys))) * 1.1) or 1.0
+    def X(v): return ml + (v-xlo)/(xhi-xlo)*pw
+    def Y(v): return mt + (ym-v)/(2*ym)*ph
+    s = [f'<svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg">']
+    s.append(f'<text x="{ml+pw/2}" y="18" font-size="12" text-anchor="middle" fill="#111">{title}</text>')
+    for t in np.linspace(xlo, xhi, 4):
+        s.append(f'<line x1="{X(t):.1f}" y1="{mt}" x2="{X(t):.1f}" y2="{mt+ph}" stroke="#f0f0f0"/>')
+        s.append(f'<text x="{X(t):.1f}" y="{mt+ph+14}" font-size="9" text-anchor="middle" fill="#666">{t:.0f}</text>')
+    for t in np.linspace(-ym, ym, 4):
+        s.append(f'<line x1="{ml}" y1="{Y(t):.1f}" x2="{ml+pw}" y2="{Y(t):.1f}" stroke="#f0f0f0"/>')
+        s.append(f'<text x="{ml-6}" y="{Y(t)+3:.1f}" font-size="9" text-anchor="end" fill="#666">{t:+.0f}</text>')
+    s.append(f'<line x1="{ml}" y1="{mt}" x2="{ml}" y2="{mt+ph}" stroke="#333"/>')
+    s.append(f'<line x1="{ml}" y1="{Y(0):.1f}" x2="{ml+pw}" y2="{Y(0):.1f}" stroke="#888" stroke-width="1.2"/>')
+    for x, y in data:
+        s.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="2" fill="#555" fill-opacity="0.3"/>')
+    if len(data) >= 3:
+        c2 = np.polyfit(xs, ys, 2)
+        s.append(svg_line([(X(x), Y(c2[0]*x*x + c2[1]*x + c2[2])) for x in np.linspace(xlo, xhi, 50)], '#c0392b', 2.3))
+    if len(data) >= 2:
+        c1 = np.polyfit(xs, ys, 1)
+        s.append(svg_line([(X(xlo), Y(c1[0]*xlo+c1[1])), (X(xhi), Y(c1[0]*xhi+c1[1]))], '#2980b9', 1.8, '5 4'))
+    s.append(f'<text x="{ml+pw/2}" y="{H-8}" font-size="10" text-anchor="middle" fill="#111">{xlab}</text>')
+    s.append(f'<text x="12" y="{mt+ph/2}" font-size="10" text-anchor="middle" fill="#111" transform="rotate(-90, 12, {mt+ph/2:.1f})">{ylab}</text>')
+    s.append('</svg>')
+    return '\n'.join(s)
+
+corr = {'value': [], 'chroma': [], 'hue': []}
+_bpath = os.path.join(OUT, 'bias_model.json')
+if os.path.exists(_bpath):
+    for ml, tl, _s, _sr, _rf in json.load(open(_bpath)).get('pairs', []):
+        ml = np.array(ml, float); tl = np.array(tl, float)
+        corr['value'].append((ml[0]/10.0, (tl[0]-ml[0])/10.0))
+        mc = math.hypot(ml[1], ml[2]); tc2 = math.hypot(tl[1], tl[2])
+        corr['chroma'].append((mc, tc2-mc))
+        mh = math.degrees(math.atan2(ml[2], ml[1])) % 360; th2 = math.degrees(math.atan2(tl[2], tl[1])) % 360
+        corr['hue'].append((mh, (th2-mh+180) % 360-180))
+corr_svg = (correction_panel('Value correction', corr['value'], 'measured value', 'Δ (true−measured)')
+            + correction_panel('Chroma correction', corr['chroma'], 'measured chroma', 'Δ C*')
+            + correction_panel('Hue correction', corr['hue'], 'measured hue (°)', 'Δ h°'))
+
+html = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Build your own scenario</title><style>
+body{font-family:-apple-system,Arial;margin:0;background:#f4f4f4;color:#1a1a1a}
+header{background:#205d3b;color:#fff;padding:16px 22px}
+main{display:flex;gap:0;height:calc(100vh - 70px)}
+.tbtn{margin:0 4px 0 0;padding:5px 10px;border:1px solid #ccc;border-radius:5px;background:#fff;cursor:pointer;font-size:12px}
+.tbtn.on{background:#2c6e9b;color:#fff;border-color:#2c6e9b}
+#filters{width:290px;overflow-y:auto;background:#fff;border-right:1px solid #ddd;padding:14px}
+.cat{margin-bottom:14px;border-bottom:1px solid #eee;padding-bottom:10px}
+.cat h3{margin:0 0 6px;font-size:13px}
+.cat .opts{max-height:150px;overflow-y:auto}
+.cat label{display:block;font-size:12px;padding:1px 0}
+.cat .all{font-size:11px;color:#205d3b;cursor:pointer;text-decoration:underline}
+.hist{display:flex;gap:8px;align-items:flex-end;margin-top:8px;flex-wrap:wrap}
+.hbar{cursor:pointer;text-align:center}
+.hcol{width:26px;background:#c8d8cf;border-radius:3px 3px 0 0;border:2px solid transparent}
+.hcol.on{background:#205d3b}
+.hbar:hover .hcol{border-color:#205d3b}
+.hlbl{font-size:10px;color:#555;margin-top:3px}
+.hn{font-size:10px;color:#999}
+#result{flex:1;padding:22px;overflow-y:auto}
+.cards{display:flex;gap:14px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid #ddd;border-radius:10px;padding:18px 22px;min-width:150px}
+.card .big{font-size:30px;font-weight:700}
+.card .lbl{font-size:12px;color:#666}
+.good{color:#205d3b}.bad{color:#c0392b}
+.bar{margin-top:20px}
+table{border-collapse:collapse;background:#fff;width:100%}
+th,td{border:1px solid #ddd;padding:5px 9px;font-size:12px;text-align:left}
+th{background:#f0f0f0}
+h2{margin:26px 0 8px;font-size:18px;color:#205d3b}
+.note{background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px 14px;font-size:12px;color:#444;margin:8px 0}
+.scatter-wrap{display:flex;gap:12px;flex-wrap:nowrap;align-items:flex-start;background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px}
+.scatter-wrap > div{flex:1 1 0;min-width:0}
+.scatter-wrap canvas{border:1px solid #eee;width:100%;height:auto}
+.scatter-wrap svg{flex:1 1 0;min-width:0;width:100%;height:auto;display:block}
+.sw{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:middle;border:1px solid #ccc;border-radius:2px}
+#tip{position:fixed;display:none;background:#222;color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;pointer-events:none;z-index:99;white-space:nowrap}
+</style></head><body>
+<header><h2 style="margin:0">Build your own scenario</h2>
+<div style="font-size:12px;opacity:.9">Filter by any combination below; all start selected. Shows average rounded dE00 (lower = better) and n, plus a filterable Measured-vs-Actual calibration.</div></header>
+<main>
+<div id="filters"></div>
+<div id="result">
+  <div class="cards" id="cards"></div>
+  <div class="bar" id="breakdown"></div>
+
+  <h2>Measured vs Actual</h2>
+  <div class="note">Each point is one measurement in the current filter. <b>X</b> = the pipeline’s computed Munsell value; <b>Y</b> = the true Munsell value. The dashed <b>1:1 line</b> is perfect. Candidate plus hugs it; production/candidate scatter off it. Hover a point for its Munsell colours. Use <b>Pipeline</b> in the left menu to show/hide each pipeline.</div>
+  <div class="scatter-wrap">
+    <div><div style="font-size:12px;font-weight:600;text-align:center">Munsell value</div><canvas id="sc_value" width="360" height="340"></canvas></div>
+    <div><div style="font-size:12px;font-weight:600;text-align:center">Munsell chroma</div><canvas id="sc_chroma" width="360" height="340"></canvas></div>
+    <div><div style="font-size:12px;font-weight:600;text-align:center">Munsell hue</div><canvas id="sc_hue" width="360" height="340"></canvas></div>
+  </div>
+
+  <h2>Bias Correction - Candidate Plus</h2>
+  <div class="note">The learned non-linear correction (global — not affected by the filters). Red = quadratic fit (bends = non-linear); blue dashed = straight linear fit for contrast; grey 0-line = no correction.</div>
+  <div class="scatter-wrap">__CORR_SVG__</div>
+</div>
+</main>
+<div id="tip"></div>
+<script>
+const DATA = __DATA__;
+const CATS = __CATS__;
+const OPTS = __OPTS__;
+const SCALER = __SCALER__;
+const state = {};
+for (const [k] of CATS) state[k] = new Set(OPTS[k]);
+const pipeShow = {'production': true, 'candidate': true, 'candidate plus': true};
+const PIPES = [['production','p','#e74c3c','pmun'],['candidate','c','#3498db','cmun'],['candidate plus','a','#27ae60','amun']];
+
+function buildFilters() {
+  const el = document.getElementById('filters');
+  el.innerHTML = '';
+  // Pipeline show/hide toggles (controls which pipelines appear in the scatter)
+  const pdiv = document.createElement('div'); pdiv.className = 'cat';
+  const popts = PIPES.map(([name, _key, col]) =>
+    `<label><input type="checkbox" data-pipe="${name}" checked> <span class="sw" style="background:${col}"></span>${name}</label>`).join('');
+  pdiv.innerHTML = `<h3>Pipeline</h3><div class="opts">${popts}</div>`;
+  pdiv.querySelectorAll('input[data-pipe]').forEach(cb => {
+    cb.onchange = () => { pipeShow[cb.dataset.pipe] = cb.checked; renderScatter(); };
+  });
+  el.appendChild(pdiv);
+  for (const [k, name] of CATS) {
+    const div = document.createElement('div'); div.className = 'cat';
+    if (k === 'ang') {
+      const counts = {};
+      for (const d of DATA) counts[d.ang] = (counts[d.ang] || 0) + 1;
+      const order = OPTS[k];
+      const maxc = Math.max(...order.map(v => counts[v] || 0), 1);
+      div.innerHTML = `<h3>${name}</h3><div class="all" id="ang-reset">reset</div><div class="hist"></div>`;
+      const hist = div.querySelector('.hist');
+      for (const v of order) {
+        const c = counts[v] || 0;
+        const bar = document.createElement('div'); bar.className = 'hbar';
+        bar.innerHTML = `<div class="hcol${state[k].has(v) ? ' on' : ''}" style="height:${Math.round(20 + 80 * c / maxc)}px"></div><div class="hlbl">${v}</div><div class="hn">${c}</div>`;
+        bar.onclick = () => { if (state[k].has(v)) state[k].delete(v); else state[k].add(v); bar.querySelector('.hcol').classList.toggle('on'); update(); };
+        hist.appendChild(bar);
+      }
+      div.querySelector('#ang-reset').onclick = () => { state[k] = new Set(OPTS[k]); div.querySelectorAll('.hcol').forEach(c => c.classList.add('on')); update(); };
+      el.appendChild(div);
+      continue;
+    }
+    const all = document.createElement('div'); all.className = 'all';
+    all.innerHTML = '<button data-on="1">All</button> <button data-on="0">None</button>';
+    const opts = OPTS[k].map(v => `<label><input type="checkbox" data-k="${k}" data-v="${v}" checked> ${v}</label>`).join('');
+    div.innerHTML = `<h3>${name}</h3><div class="opts">${opts}</div>`;
+    div.prepend(all);
+    all.querySelectorAll('button').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const on = btn.dataset.on === '1';
+        const boxes = div.querySelectorAll('input[type=checkbox]');
+        boxes.forEach(b => { b.checked = on; if (b.checked) state[k].add(b.dataset.v); else state[k].delete(b.dataset.v); });
+        update();
+      };
+    });
+    div.querySelectorAll('input[type=checkbox]').forEach(b => {
+      b.onchange = () => { if (b.checked) state[k].add(b.dataset.v); else state[k].delete(b.dataset.v); update(); };
+    });
+    el.appendChild(div);
+  }
+}
+
+function filtered() {
+  return DATA.filter(d => CATS.every(([k]) => state[k].has(d[k])));
+}
+
+const tip = document.getElementById('tip');
+function renderScatter() {
+  const rows = filtered();
+  for (const comp of ['value', 'chroma', 'hue']) {
+    const canvas = document.getElementById('sc_' + comp);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height, ml = 54, mb = 42, mt = 10, mr = 10;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    ctx.clearRect(0, 0, W, H);
+    const [lo, hi] = SCALER[comp];
+    const X = v => ml + (v - lo) / (hi - lo) * pw;
+    const Y = v => mt + (hi - v) / (hi - lo) * ph;
+    ctx.strokeStyle = '#ccc'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(ml, mt); ctx.lineTo(ml, mt + ph); ctx.lineTo(ml + pw, mt + ph); ctx.stroke();
+    ctx.fillStyle = '#666'; ctx.font = '10px sans-serif';
+    for (let i = 0; i <= 4; i++) {
+      const v = lo + (hi - lo) * i / 4;
+      ctx.fillText(v.toFixed(0), X(v) - 8, mt + ph + 14);
+      ctx.fillText(v.toFixed(0), ml - 32, Y(v) + 3);
+    }
+    // axis title labels (X = actual, Y = measured)
+    ctx.fillStyle = '#111'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('actual ' + comp, ml + pw / 2, H - 8);
+    ctx.save(); ctx.translate(12, mt + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('measured ' + comp, 0, 0); ctx.restore(); ctx.textAlign = 'left';
+    ctx.strokeStyle = '#888'; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(X(lo), Y(lo)); ctx.lineTo(X(hi), Y(hi)); ctx.stroke(); ctx.setLineDash([]);
+    canvas._pts = [];
+    const ci = { value: 0, chroma: 1, hue: 2 }[comp];
+    for (const d of rows) {
+      if (!d.t || d.t[ci] == null) continue;
+      for (const [name, key, col, munKey] of PIPES) {
+        if (!pipeShow[name]) continue;
+        const m = d[key];
+        if (!m || m[ci] == null) continue;
+        const x = X(d.t[ci]), y = Y(m[ci]);
+        ctx.fillStyle = col; ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+        canvas._pts.push({ x, y, col, tip: `Munsell ${d[munKey]} → ${d.tmun} · ${comp} ${m[ci].toFixed(1)} → ${d.t[ci].toFixed(1)}` });
+      }
+    }
+  }
+}
+function scatterHover(e) {
+  const canvas = e.target;
+  if (!canvas._pts) { tip.style.display = 'none'; return; }
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  let best = null, bd = 100;
+  for (const p of canvas._pts) { const dd = (p.x - mx) ** 2 + (p.y - my) ** 2; if (dd < bd) { bd = dd; best = p; } }
+  if (best) {
+    tip.textContent = best.tip; tip.style.display = 'block';
+    tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+    canvas.style.cursor = 'pointer';
+  } else { tip.style.display = 'none'; canvas.style.cursor = 'default'; }
+}
+document.querySelectorAll('canvas[id^=sc_]').forEach(c => { c.addEventListener('mousemove', scatterHover); c.addEventListener('mouseleave', () => tip.style.display = 'none'); });
+
+let truthSrc = 'prim';
+function setTruth(t) { truthSrc = t; update(); }
+
+function update() {
+  const rows = filtered();
+  const n = rows.length;
+  const meanOf = (arr, key) => { const v = arr.filter(d => d[key] != null); return v.length ? v.reduce((a, d) => a + d[key], 0) / v.length : null; };
+  const fm = (x) => x == null ? '—' : x.toFixed(2);
+  const ts = truthSrc === 'spec' ? 's' : truthSrc === 'book' ? 'b' : '';
+  const p = meanOf(rows, ts + 'prod'), c = meanOf(rows, ts + 'cand'), i = meanOf(rows, ts + 'alt');
+  const scored = rows.filter(d => d[ts + 'prod'] != null).length;
+  const vals = [['production', p], ['candidate', c], ['candidate plus', i]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1]);
+  const bestName = vals.length ? vals[0][0] : '—';
+  const diff = vals.length > 1 ? (vals[1][1] - vals[0][1]) : 0;
+  const tsel = ['prim', 'spec', 'book'];
+  const tlab = { prim: 'Spectro \u2192 book (primary)', spec: 'Spectrometer only', book: 'Munsell book only' };
+  const tbtns = tsel.map(t => `<button class="tbtn ${truthSrc === t ? 'on' : ''}" onclick="setTruth('${t}')">${tlab[t]}</button>`).join('');
+  document.getElementById('cards').innerHTML = `
+    <div style="margin:2px 0 10px"><span style="font-size:12px;opacity:.8">Truth source:</span> ${tbtns}</div>
+    <div class="card"><div class="lbl">n scored (of ${n} in filter)</div><div class="big">${scored}</div></div>
+    <div class="card"><div class="lbl">production dE00</div><div class="big">${fm(p)}</div></div>
+    <div class="card"><div class="lbl">candidate dE00</div><div class="big">${fm(c)}</div></div>
+    <div class="card"><div class="lbl">candidate plus dE00</div><div class="big">${fm(i)}</div></div>
+    <div class="card"><div class="lbl">best pipeline</div><div class="big good">${bestName}</div><div class="lbl">by ${diff.toFixed(2)}</div></div>`;
+  const byref = {};
+  for (const d of rows) { (byref[d.ref] = byref[d.ref] || []).push(d); }
+  const lines = Object.entries(byref).map(([k, v]) => {
+    const pp = meanOf(v, ts + 'prod'), cc = meanOf(v, ts + 'cand'), ii = meanOf(v, ts + 'alt');
+    return `<tr><td>${k}</td><td>${v.length}</td><td>${fm(pp)}</td><td>${fm(cc)}</td><td>${fm(ii)}</td></tr>`;
+  }).join('');
+  document.getElementById('breakdown').innerHTML =
+    `<h3>By reference (within current filter)</h3><table><tr><th>Reference</th><th>n</th><th>prod dE00</th><th>cand dE00</th><th>cand plus dE00</th></tr>${lines}</table>`;
+  renderScatter();
+}
+
+buildFilters();
+update();
+</script></body></html>"""
+
+html = (html.replace('__DATA__', json.dumps(data))
+        .replace('__CATS__', json.dumps(CATS))
+        .replace('__OPTS__', json.dumps(opts))
+        .replace('__SCALER__', json.dumps(SCALER))
+        .replace('__CORR_SVG__', corr_svg))
+out = os.path.join(OUT, 'scenario.html')
+open(out, 'w').write(html)
+print(f'wrote scenario.html ({len(data)} rows, {os.path.getsize(out)//1024} KB)')

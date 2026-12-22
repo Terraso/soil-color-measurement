@@ -1,0 +1,67 @@
+<!--
+Copyright © 2026 Terraso
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see https://www.gnu.org/licenses/.
+-->
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Flagged photos</title><style>
+body{font-family:-apple-system,Arial;margin:0;background:#f4f4f4;color:#1a1a1a}
+header{background:#205d3b;color:#fff;padding:16px 22px}header h1{margin:0;font-size:20px}
+main{padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.card{background:#fff;border-radius:10px;overflow:hidden}
+.card.soil{border:2px solid #c0392b}.card.frame{border:2px solid #e0a500}
+.badge{padding:8px 12px;font-size:13px;font-weight:600}
+.card.soil .badge{background:#fbe9e7;color:#a33}.card.frame .badge{background:#fff6e0;color:#a77b00}
+.card img{width:100%;height:230px;object-fit:contain;background:#000}
+.cap{padding:10px 12px;font-size:12px;line-height:1.55}
+.legend{padding:10px 22px;font-size:13px}.sw{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 4px 0 12px}
+</style></head><body><header><h1>Flagged photos — capture-damage gate</h1></header>
+<div class="legend"><b>42 readings</b> flagged across <b>7 photo regions.</b>
+<span class="sw" style="background:#c0392b"></span><b>Red</b> = the <b>soil</b> is blown (real damage).
+<span class="sw" style="background:#e0a500"></span><b>Amber</b> = only <b>sky/background</b> blown, soil clean (possible false positive).</div>
+<main><div class="card soil">
+      <div class="badge">SOIL blown (2.3% pixels clipped)</div>
+      <img src="photos/018/IPhone%2012%2C%20RAW%20%26%20HEIC%20%28soil%20with%20known%20Munsell%29__018-iOS-POST-Outside-Sunny-Direct-wet-dry-refGWPYSM7.5YR__disp.jpg" loading="lazy">
+      <div class="cap"><b>018-iOS-POST-Outside-Sunny-Direct-wet-dry-refGWPYSM7.5YR.HEIC</b> · Dry soil · 6 refs<br>
+        soil_clip=2.3% · frame_clip=0.3% · lum=204.0<br>
+        truth <b>10YR 7/1</b> → read N 7.3/ · ΔE00 2.37</div></div><div class="card soil">
+      <div class="badge">SOIL blown (33.8% pixels clipped)</div>
+      <img src="photos/018/IPhone%2012%2C%20RAW%20%26%20HEIC%20%28soil%20with%20known%20Munsell%29__018-POST-iOS-Sunny-Direct-refGYPWS-dry-wet__disp.jpg" loading="lazy">
+      <div class="cap"><b>018-POST-iOS-Sunny-Direct-refGYPWS-dry-wet.DNG</b> · Dry soil · 6 refs<br>
+        soil_clip=33.8% · frame_clip=1.2% · lum=215.3<br>
+        truth <b>10YR 7/1</b> → read N 8.9/ · ΔE00 15.43</div></div><div class="card soil">
+      <div class="badge">SOIL blown (4.2% pixels clipped)</div>
+      <img src="photos/020/IPhone%2012%2C%20RAW%20%26%20HEIC%20%28soil%20with%20known%20Munsell%29__020-RAW-iOS-Sunny-Direct-refGYPWSM7.5YR-dry-wet__disp.jpg" loading="lazy">
+      <div class="cap"><b>020-RAW-iOS-Sunny-Direct-refGYPWSM7.5YR-dry-wet.DNG</b> · Dry soil · 6 refs<br>
+        soil_clip=4.2% · frame_clip=1.3% · lum=164.5<br>
+        truth <b>7.5YR 4/2</b> → read 0.3Y 3.7/2.6 · ΔE00 3.12</div></div><div class="card frame">
+      <div class="badge">only FRAME blown (3.2%) — soil region clean</div>
+      <img src="photos/019/IPhone%2012%2C%20RAW%20%26%20HEIC%20%28soil%20with%20known%20Munsell%29__019-POST-iOS-Sunny-refGYPWSM7.5YR-dry-wet__disp.jpg" loading="lazy">
+      <div class="cap"><b>019-POST-iOS-Sunny-refGYPWSM7.5YR-dry-wet.HEIC</b> · Dry soil · 6 refs<br>
+        soil_clip=1.9% · frame_clip=3.2% · lum=128.9<br>
+        truth <b>5YR 4/3</b> → read 0.5Y 4.7/2.8 · ΔE00 7.98</div></div><div class="card frame">
+      <div class="badge">only FRAME blown (3.2%) — soil region clean</div>
+      <img src="photos/019/IPhone%2012%2C%20RAW%20%26%20HEIC%20%28soil%20with%20known%20Munsell%29__019-POST-iOS-Sunny-refGYPWSM7.5YR-dry-wet__disp.jpg" loading="lazy">
+      <div class="cap"><b>019-POST-iOS-Sunny-refGYPWSM7.5YR-dry-wet.HEIC</b> · Wet soil · 6 refs<br>
+        soil_clip=0.0% · frame_clip=3.2% · lum=77.4<br>
+        truth <b>5YR 4/3</b> → read 9.8YR 4.6/2.9 · ΔE00 6.729</div></div><div class="card frame">
+      <div class="badge">only FRAME blown (3.1%) — soil region clean</div>
+      <img src="photos/020/IPhone%2012%2C%20RAW%20%26%20HEIC%20%28soil%20with%20known%20Munsell%29__020-POST-iOS-Sunny-Direct-refGYPWSM7.5YR-dry-wet__disp.jpg" loading="lazy">
+      <div class="cap"><b>020-POST-iOS-Sunny-Direct-refGYPWSM7.5YR-dry-wet.HEIC</b> · Dry soil · 6 refs<br>
+        soil_clip=0.0% · frame_clip=3.1% · lum=130.7<br>
+        truth <b>7.5YR 4/2</b> → read 10.0YR 3.8/2.7 · ΔE00 2.918</div></div><div class="card frame">
+      <div class="badge">only FRAME blown (3.1%) — soil region clean</div>
+      <img src="photos/020/IPhone%2012%2C%20RAW%20%26%20HEIC%20%28soil%20with%20known%20Munsell%29__020-POST-iOS-Sunny-Direct-refGYPWSM7.5YR-dry-wet__disp.jpg" loading="lazy">
+      <div class="cap"><b>020-POST-iOS-Sunny-Direct-refGYPWSM7.5YR-dry-wet.HEIC</b> · Wet soil · 6 refs<br>
+        soil_clip=0.0% · frame_clip=3.1% · lum=90.2<br>
+        truth <b>7.5YR 4/2</b> → read 0.3Y 4.5/2.9 · ΔE00 5.34</div></div></main></body></html>

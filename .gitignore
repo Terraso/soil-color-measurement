@@ -1,0 +1,78 @@
+# ---- photos live on Google Drive, NOT in git (too large) ----
+# Pull them with `make sync` (reads the shared Drive folder + Sheet).
+photos/
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.heic
+*.HEIC
+*.png
+*.dng
+*.DNG
+
+# ---- generated outputs (rebuild with `make report` / `make eval`) ----
+report.html
+scenario.html
+annotate.html
+bias_viz.html
+review*.html
+rotation_check.html
+garbage_candidates.html
+relabel_checklist.html
+results.csv
+results_snapshot.csv
+bias_model.json
+snap_input.json
+snap_output.json
+
+# ---- data hygiene / one-off work (kept locally, not shared) ----
+archive/
+*_backup*
+*_bak
+*.bak
+annotations_pre_*.json
+annotations_prerekey_backup.json
+manifest_pre_*.csv
+rename_plan.csv
+old2new_names.json
+old_name_to_fileid.json
+bridge_name_to_fileid.json
+
+# ---- logs & temp ----
+*.log
+*.tmp
+*.temp
+.DS_Store
+.~lock.*#
+
+# ---- python / env ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+
+# ---- node (no longer used: the unified pipeline is pure Python) ----
+node_modules/
+package.json
+package-lock.json
+snap_batch.mjs
+
+# ---- thumbnails / scratch ----
+diag_thumbs/
+garbage_thumbs/
+review_thumbs/
+rotation_thumbs/
+review_munsell_thumbs/
+munsell_sample/
+
+# ---- generated dashboards + fetched crops (rebuild with make report/pipeline-viz) ----
+outputs/
+*.zip
+
+# ---- local tooling env ----
+.cache/
+
+# ---- local safety copies of the annotations (git IS the version history) ----
+data/backups/
