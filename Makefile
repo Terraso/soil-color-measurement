@@ -22,7 +22,7 @@
 
 PY := .venv/bin/python
 
-.PHONY: setup sync eval report pipeline-viz require-photos ablations autotag autotag-fill autotag-one autotag-watch autotag-munsell autotag-munsell-one flag-munsell-missing flag-munsell-soil pipeline-viz tests whibal-baseline whibal-test all clean
+.PHONY: setup sync eval report pipeline-viz require-photos selfcheck ablations autotag autotag-fill autotag-one autotag-watch autotag-munsell autotag-munsell-one flag-munsell-missing flag-munsell-soil pipeline-viz tests whibal-baseline whibal-test all clean
 
 setup:
 	python3 -m venv .venv
@@ -105,6 +105,12 @@ clean:
 # The page is a BUILD PRODUCT of the synced photos (photos/ is not in git): it
 # refuses to look authoritative if the stages no longer match run_eval.py, and a
 # build without photos asks for `make sync` instead of drawing empty stages.
+# The definition of "main still works": the stage registry must match
+# run_eval.py and the pipeline diagram must build. Run this before merging.
+selfcheck: require-photos
+	$(PY) pipeline/stages.py
+	$(PY) tools/make_pipeline_viz.py
+
 pipeline-viz: require-photos
 	$(PY) tools/make_pipeline_viz.py
 
