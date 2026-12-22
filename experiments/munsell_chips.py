@@ -18,7 +18,7 @@ from paths import DATA, OUT, ROOT  # noqa
 """Per-chip grid mapper for a Munsell Soil-Color Chart.
 
 Given a chart ROI + its detected orientation (from munsell_orient), lay a
-value x chroma grid over the sheet, sample each chip's colour (avoiding the
+value x chroma grid over the sheet, sample each chip's color (avoiding the
 circular holes that show the soil behind), and pair each chip with its KNOWN
 Munsell value/chroma. That yields (measured -> known) pairs: a soil-gamut
 ground-truth set for calibration / accuracy.

@@ -312,11 +312,11 @@ h2{margin:26px 0 8px;font-size:18px;color:#205d3b}
   <div class="bar" id="breakdown"></div>
 
   <h2>Measured vs Actual</h2>
-  <div class="note">Each point is one measurement in the current filter. <b>X</b> = the true value; <b>Y</b> = the pipeline’s computed value. The dotted <b>truth line</b> (1:1) is perfect — points on it are exactly right. Candidate plus hugs it; production/candidate scatter off it. Hover a point for its colours. Use <b>Pipeline</b> in the left menu to show/hide each pipeline.
+  <div class="note">Each point is one measurement in the current filter. <b>X</b> = the true value; <b>Y</b> = the pipeline’s computed value. The dotted <b>truth line</b> (1:1) is perfect — points on it are exactly right. Candidate plus hugs it; production/candidate scatter off it. Hover a point for its colors. Use <b>Pipeline</b> in the left menu to show/hide each pipeline.
     <div style="margin-top:8px"><span style="font-size:12px;opacity:.8">Show on both axes:</span>
       <button class="tbtn" id="mode_meas">Measured</button>
       <button class="tbtn" id="mode_round">Rounded</button>
-      <span style="font-size:12px;opacity:.8;margin-left:14px">Colour space:</span>
+      <span style="font-size:12px;opacity:.8;margin-left:14px">Color space:</span>
       <button class="tbtn" id="space_mun">Munsell</button>
       <button class="tbtn" id="space_lab">L*a*b*</button>
       <span style="font-size:11px;opacity:.7;margin-left:6px" id="modeNote"></span></div>
@@ -344,7 +344,7 @@ const SCALER = __SCALER__;
 const state = {};
 for (const [k] of CATS) state[k] = new Set(OPTS[k]);
 const pipeShow = {'production': true, 'candidate': true, 'candidate plus': true};
-// [label, measured-Munsell key, colour, munsell-string key, rounded-Munsell key,
+// [label, measured-Munsell key, color, munsell-string key, rounded-Munsell key,
 //  measured-Lab key, rounded-Lab key]
 const PIPES = [['production','p','#e74c3c','pmun','pv','pl','pvl'],
                ['candidate','c','#3498db','cmun','cv','cl','cvl'],
@@ -535,7 +535,7 @@ function renderScatter() {
     ctx.fillText('actual ' + p.label, ml + pw / 2, H - 8);
     ctx.save(); ctx.translate(12, mt + ph / 2); ctx.rotate(-Math.PI / 2);
     ctx.fillText((valueMode === 'rounded' ? 'rounded ' : 'measured ') + p.label, 0, 0); ctx.restore(); ctx.textAlign = 'left';
-    // The truth line: 1:1, dotted. Same convention in both colour spaces -- a point
+    // The truth line: 1:1, dotted. Same convention in both color spaces -- a point
     // sitting on it is exactly right, and the vertical distance from it is the error.
     ctx.strokeStyle = '#444'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 3]);
     ctx.beginPath(); ctx.moveTo(X(lo), Y(lo)); ctx.lineTo(X(hi), Y(hi)); ctx.stroke(); ctx.setLineDash([]);

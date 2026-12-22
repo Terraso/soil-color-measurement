@@ -62,7 +62,7 @@ autotag-munsell-one:
 flag-munsell-missing:
 	$(PY) tools/munsell_autotag.py flag-missing
 
-# Photos with a Munsell sheet AND soil: the chart anchors the colour, the soil is
+# Photos with a Munsell sheet AND soil: the chart anchors the color, the soil is
 # what we measure, so a misplaced chip corrupts the reading. Flag for review.
 flag-munsell-soil:
 	$(PY) tools/munsell_autotag.py flag-soil-sheets

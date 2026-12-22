@@ -26,8 +26,8 @@ cards.
 
 ```mermaid
 flowchart TD
-    A["Take photo<br/>phone camera"] --> B["RAW pipeline<br/>DNG — e.g. Camera FV5<br/>rawpy decode: bilinear demosaic<br/>black level + camera WB + colour matrix<br/>in linear light, then sRGB-encoded<br/>same decode as the display copy,<br/>so ROI coords map 1:1"]
-    A --> C["POST pipeline<br/>HEIC / JPG straight out of the phone ISP<br/>already tone-mapped, denoised, sharpened<br/>and colour 'punch-up'"]
+    A["Take photo<br/>phone camera"] --> B["RAW pipeline<br/>DNG — e.g. Camera FV5<br/>rawpy decode: bilinear demosaic<br/>black level + camera WB + color matrix<br/>in linear light, then sRGB-encoded<br/>same decode as the display copy,<br/>so ROI coords map 1:1"]
+    A --> C["POST pipeline<br/>HEIC / JPG straight out of the phone ISP<br/>already tone-mapped, denoised, sharpened<br/>and color 'punch-up'"]
     D["Select file<br/>a photo picked from the phone's storage"]
 
     B --> E["Working sRGB array<br/>H×W×3 uint8, 0–255 sRGB per pixel"]
@@ -35,12 +35,12 @@ flowchart TD
     D --> E
 
     F["Hand-annotated ROIs<br/>soil region(s) + reference card ROI(s)<br/>hand-drawn — an input in its own right"]
-    E --> G["Soil + reference pixels<br/>everything under the marked polygons, minus<br/>the pixels that are white in all three channels<br/>(blown highlights carry no colour information);<br/>what remains feeds all four reductions"]
+    E --> G["Soil + reference pixels<br/>everything under the marked polygons, minus<br/>the pixels that are white in all three channels<br/>(blown highlights carry no color information);<br/>what remains feeds all four reductions"]
     F --> G
-    G --> H["Reduce soil to one colour (production)<br/>median-cut(5) → LARGEST box → centroid"]
-    G --> I["Reduce reference to one colour (production)"]
-    G --> J["Reduce soil to one colour (candidate)<br/>median-cut(5) → DISCARD darkest → mean of the rest"]
-    G --> K["Reduce reference to one colour (candidate)"]
+    G --> H["Reduce soil to one color (production)<br/>median-cut(5) → LARGEST box → centroid"]
+    G --> I["Reduce reference to one color (production)"]
+    G --> J["Reduce soil to one color (candidate)<br/>median-cut(5) → DISCARD darkest → mean of the rest"]
+    G --> K["Reduce reference to one color (candidate)"]
     H --> L["Decode sRGB to linear light"]
     I --> L
     J --> L
@@ -48,7 +48,7 @@ flowchart TD
     L --> M["Single-point white balance<br/>(production, candidate)"]
     L --> N["Multi-point white balance<br/>(candidate plus — ONE step,
     least-squares over grey + white)"]
-    M --> P["Convert to colour measurements (CIELAB)"]
+    M --> P["Convert to color measurements (CIELAB)"]
     N --> O["Bias correction (candidate plus)"]
     N --> P
     O --> P
@@ -61,7 +61,7 @@ flowchart TD
   coordinates landed on the wrong region and produced garbage. Each capture is now
   scored only through its own pipeline.
 - The RAW decode uses **rawpy** to approximate the app's C++ decoder (bilinear
-  demosaic, black level, camera white balance, colour matrix). It is close but **not
+  demosaic, black level, camera white balance, color matrix). It is close but **not
   byte-identical** — black-level handling and matrix application differ slightly — so
   RAW numbers are approximate relative to the app's own decoder. POST numbers are
   exact, because we measure the JPEG/HEIC the app would also see.
@@ -76,7 +76,7 @@ flowchart TD
   The flow stops at the pixel clouds; scoring-side steps are deliberately absent.
 - Truth is strict and state-specific: `Dry` and `Wet` are never guessed for each other.
   Where the Sheet has the spectrometer's own `L*a*b*` (the *Spectro Raw* tab) it is used
-  directly — zero colour-space conversions on the truth side.
+  directly — zero color-space conversions on the truth side.
 
 ---
 
@@ -97,7 +97,7 @@ flowchart TD
     Q -->|no| OUT2["OUTPUT<br/>'no valid match' (unknown)"]
 ```
 
-- The reduction returns the **most common** colour, which is the point of the
+- The reduction returns the **most common** color, which is the point of the
   median-cut approach: it picks the *mode* of the region, not the mean.
 - Measured: **10.16** mean rounded ΔE00 vs truth (all references, all conditions).
 
@@ -176,15 +176,15 @@ The SpyderChecker is the one card that does not use a single known ideal.
 ```mermaid
 flowchart TD
     A["Reference ROI"] --> B{"Card type"}
-    B -->|"Neutral card<br/>WhiBal / grey / paper / Post-it"| C["Reduce the card to one colour<br/>then gain toward ONE ideal<br/>(order: reduce → correct)"]
+    B -->|"Neutral card<br/>WhiBal / grey / paper / Post-it"| C["Reduce the card to one color<br/>then gain toward ONE ideal<br/>(order: reduce → correct)"]
     B -->|"SpyderChecker 24"| D["Measure all 24 patches<br/>fit a cross-channel multivariate<br/>transform to their known reference RGBs"]
     D --> E["Apply that transform to the<br/>SOIL PIXELS FIRST<br/>(order: correct → reduce)"]
     E --> F["Reduce with a plain mean<br/>NOT drop-darkest —<br/>after the 24-patch correction,<br/>dark pixels are real soil, not shadow"]
-    C --> G["Corrected colour"]
+    C --> G["Corrected color"]
     F --> G
 ```
 
-- Note the reversed order: neutral cards correct a *reduced colour*; the SpyderChecker
+- Note the reversed order: neutral cards correct a *reduced color*; the SpyderChecker
   corrects the *pixels* and then reduces.
 - On the SpyderChecker, candidate plus = candidate + bias correction only (no
   multi-patch step — there is no separate white patch to fit).
@@ -200,7 +200,7 @@ flowchart TD
 | Card reduction | median-cut(5) → largest box | drop darkest → weighted mean | drop darkest → weighted mean *(plain mean on the SpyderChecker)* |
 | White balance | gain → 1 card ideal | gain → 1 card ideal | **multi-patch least-squares** (WhiBal grey+white) else 1 ideal |
 | Bias correction | none | none | **learned Lab→Lab, held-out** |
-| Colour space | Lab (D65) | Lab (D65) | **Lab (D65), end to end** |
+| Color space | Lab (D65) | Lab (D65) | **Lab (D65), end to end** |
 | Snap to book chip | ΔE00 < 5 | ΔE00 < 5 | ΔE00 < 5 |
 | Mean rounded ΔE00 | 10.16 | 9.33 | **5.71** |
 

@@ -207,7 +207,7 @@ main{{padding:18px 28px;max-width:1400px;margin:0 auto}}
 .fig svg{{flex:1 1 0;min-width:0;width:33%;height:auto}}
 .toggle{{background:#fff;border:1px solid #e2e2e2;border-radius:8px;padding:10px 14px;font-size:13px}}
 #tip{{position:fixed;display:none;background:#222;color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;pointer-events:none;z-index:99;white-space:nowrap}}</style></head>
-<body><header><h1>Soil colour calibration — measured vs actual & bias correction</h1></header><main>
+<body><header><h1>Soil color calibration — measured vs actual & bias correction</h1></header><main>
 <div class="note">Two views of the same measurements, in <b>Munsell</b> value / chroma / hue. <b>Measured vs Actual</b> asks "how accurate?" — does the computed value match the true value? <b>Bias Correction</b> asks "is the correction non-linear?" — how the learned bias shifts values. Use the toggles to isolate a pipeline; hover any point for details.</div>
 <div class="toggle"><b>Show:</b> {legend}</div>
 

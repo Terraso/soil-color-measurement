@@ -97,13 +97,13 @@ report popovers and needs your sign-off.
 ## #2 — quality gate (DONE, validated)
 
 - **Gate:** `capture_damaged` = soil clipping ≥2% **or** frame clipping >3% (blown highlights =
-  colour unrecoverable). Blur is measured but kept **out** of the gate (confounded with soil
+  color unrecoverable). Blur is measured but kept **out** of the gate (confounded with soil
   texture — a smooth clay reads "blurry" even when sharp).
 - **Effect:** the bias correction now fits on non-damaged measurements only (62 of 2,573
   flagged); damaged ones are still corrected + scored transparently.
-- **Honesty:** clipping is measurable without the true colour, so the gate isn't circular;
+- **Honesty:** clipping is measurable without the true color, so the gate isn't circular;
   inherently-hard-but-valid soils stay in the fit.
 - **Fixed** the old `overexposed` flag (it included non-predictive reference-card clipping).
 - **User guidance** (the real payoff): avoid blown highlights / over-exposure, keep the soil in
-  focus. Clipped colour is gone and can't be corrected.
+  focus. Clipped color is gone and can't be corrected.
 - Validation numbers reported separately (held-out, gated vs ungated).

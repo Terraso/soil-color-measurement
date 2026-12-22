@@ -201,7 +201,7 @@ h2{margin:26px 0 8px;font-size:18px;color:#205d3b}
   <div class="bar" id="breakdown"></div>
 
   <h2>Measured vs Actual</h2>
-  <div class="note">Each point is one measurement in the current filter. <b>X</b> = the pipeline’s computed Munsell value; <b>Y</b> = the true Munsell value. The dashed <b>1:1 line</b> is perfect. Candidate plus hugs it; production/candidate scatter off it. Hover a point for its Munsell colours. Use <b>Pipeline</b> in the left menu to show/hide each pipeline.</div>
+  <div class="note">Each point is one measurement in the current filter. <b>X</b> = the pipeline’s computed Munsell value; <b>Y</b> = the true Munsell value. The dashed <b>1:1 line</b> is perfect. Candidate plus hugs it; production/candidate scatter off it. Hover a point for its Munsell colors. Use <b>Pipeline</b> in the left menu to show/hide each pipeline.</div>
   <div class="scatter-wrap">
     <div><div style="font-size:12px;font-weight:600;text-align:center">Munsell value</div><canvas id="sc_value" width="360" height="340"></canvas></div>
     <div><div style="font-size:12px;font-weight:600;text-align:center">Munsell chroma</div><canvas id="sc_chroma" width="360" height="340"></canvas></div>

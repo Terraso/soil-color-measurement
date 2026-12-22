@@ -96,7 +96,7 @@ const TOOL_GROUPS = [
   { key: '3', label: 'Printer',       items: [{ name: 'Printer paper', short: 'Printer' }] },
   { key: '4', label: '18% Grey',      items: [{ name: '18% Gray', short: '18% Grey' }] },
   { key: '5', label: 'SpyderChecker', items: [
-      { name: 'SpyderChecker24', short: '24 colour', key: 'a', isDefault: true },
+      { name: 'SpyderChecker24', short: '24 color', key: 'a', isDefault: true },
       { name: 'Spyder Grey',     short: 'grey',      key: 'b' }] },
   { key: '6', label: 'Post-it',       items: [{ name: 'Yellow Postit', short: 'Post-it' }] },
   { key: '7', label: 'Munsell',       items: [{ name: 'Munsell 7.5 YR', short: 'Munsell' }], mun: true },

@@ -57,7 +57,7 @@ class Stage:
         self.key = key
         self.name = name
         self.summary = summary
-        # per-pipeline behaviour, where the three differ. Without this the stage list
+        # per-pipeline behavior, where the three differ. Without this the stage list
         # cannot tell production from candidate: on a POST capture the two run the SAME
         # stages, just differently. {pipeline: text}
         self.variants = variants or {}
@@ -192,14 +192,14 @@ STAGES = [
 
     Stage('B', 'RAW pipeline',
           'The camera saves its raw sensor reading as a DNG — what the photosites saw, '
-          'rather than a finished picture: each photosite records one colour channel '
+          'rather than a finished picture: each photosite records one color channel '
           'at high precision (far more levels than the 256 a JPEG allows), with no tone '
-          'mapping, noise reduction, sharpening or colour styling applied yet. The app '
+          'mapping, noise reduction, sharpening or color styling applied yet. The app '
           'finishes the picture itself: subtract the black level (the sensor’s zero — '
           'a photosite at that reading recorded nothing), apply the camera’s own '
-          'per-channel white-balance gains, fill in the two missing colour channels at '
+          'per-channel white-balance gains, fill in the two missing color channels at '
           'every pixel (bilinear demosaic), and map the sensor’s red, green and blue '
-          'onto sRGB primaries with the colour matrix — all in linear light. The cost '
+          'onto sRGB primaries with the color matrix — all in linear light. The cost '
           'is size: a raw capture is several times the file the camera would have '
           'written itself.',
           verify=_v_and(_v_code(r'def decode_raw_srgb', 'raw decode'),
@@ -208,7 +208,7 @@ STAGES = [
 
     Stage('C', 'POST pipeline',
           'The camera’s finished picture (HEIC/JPG). The phone’s image processor has '
-          'already tone-mapped, denoised, sharpened and applied its colour styling — the '
+          'already tone-mapped, denoised, sharpened and applied its color styling — the '
           '“punch-up” — and none of that can be undone afterwards. The app inherits the '
           'result as-is.',
           branch='post',
@@ -234,7 +234,7 @@ STAGES = [
     Stage('G', 'Soil + reference pixels',
           'The soil’s pixels and the reference card’s pixels: everything under the '
           'marked polygons, minus the pixels that are white in all three channels — '
-          'a blown highlight is clipped and carries no colour information. What '
+          'a blown highlight is clipped and carries no color information. What '
           'remains is the two pixel clouds that all four reductions below work on.',
           verify=_v_and(_v_code(r'extract_pixels_from', 'polygon → pixels'),
                         _v_blowout(),
@@ -242,36 +242,36 @@ STAGES = [
                         _v_code(r'ref_px', 'reference pixel cloud')),
           group='pipeline'),
 
-    Stage('H', 'Reduce soil to one colour',
-          'The soil’s pixels are sorted into 5 groups of similar colour (a '
-          '“median-cut” — split the colours until 5 groups remain). The biggest '
-          'group — the one holding the most pixels — is treated as the colour of '
-          'the region, and the group’s average colour is returned. Average means '
-          'count-weighted: a colour that appears twice counts twice.',
+    Stage('H', 'Reduce soil to one color',
+          'The soil’s pixels are sorted into 5 groups of similar color (a '
+          '“median-cut” — split the colors until 5 groups remain). The biggest '
+          'group — the one holding the most pixels — is treated as the color of '
+          'the region, and the group’s average color is returned. Average means '
+          'count-weighted: a color that appears twice counts twice.',
           verify=_v_and(_v_code(r'def reduce_production', 'production reduction'),
-                        _v_code(r'dominant_srgb', 'median-cut dominant colour')),
+                        _v_code(r'dominant_srgb', 'median-cut dominant color')),
           group='pipeline'),
 
-    Stage('I', 'Reduce reference to one colour',
+    Stage('I', 'Reduce reference to one color',
           'The same thing is done to the card’s pixels, so the card becomes one '
-          'colour too — the measured colour the white balance will work from.',
+          'color too — the measured color the white balance will work from.',
           verify=_v_code(r'ref_rgb = red\[mode\]\(ref_px\)', 'card reduced with the same reducer'),
           group='pipeline'),
 
-    Stage('J', 'Reduce soil to one colour',
-          'The soil’s pixels are sorted into 5 groups of similar colour (a '
+    Stage('J', 'Reduce soil to one color',
+          'The soil’s pixels are sorted into 5 groups of similar color (a '
           '“median-cut”). The DARKEST group is thrown away — it is usually '
-          'shadow, not soil — and the average colour of everything remaining is '
-          'returned. Average here is count-weighted: a colour that appears twice '
+          'shadow, not soil — and the average color of everything remaining is '
+          'returned. Average here is count-weighted: a color that appears twice '
           'counts twice. This changes the result a lot: the discarded group is '
           'often the biggest one, so the answer moves away from the dark mode of '
           'the region.',
           verify=_v_code(r'def reduce_candidate', 'candidate reduction'),
           group='pipeline'),
 
-    Stage('K', 'Reduce reference to one colour',
+    Stage('K', 'Reduce reference to one color',
           'The same thing is done to the card’s pixels, so soil and card are '
-          'reduced the same way before the two colours are compared.',
+          'reduced the same way before the two colors are compared.',
           verify=_v_code(r'ref_px', 'reference pixel cloud reduced per pipeline'),
           group='pipeline'),
 
@@ -286,21 +286,23 @@ STAGES = [
           group='pipeline'),
 
     Stage('M', 'Single-point white balance',
-          'The measured card colour is matched to the card’s one known value — the grey '
+          'The measured card color is matched to the card’s one known value — the grey '
           'its maker specifies, a nominal value rather than a colorimetric truth — '
           'by multiplying the LIGHT in each channel by a fixed factor. The factors '
           'act in linear light (on the light itself, not the screen numbers), which '
-          'is why the same factors work on the soil’s colour too: that removes the '
-          'photo’s colour cast. “Per-channel gain” just means each of the three '
+          'is why the same factors work on the soil’s color too: that removes the '
+          'photo’s color cast. “Per-channel gain” just means each of the three '
           'channels gets its own factor.',
           verify=_v_code(r'def correct\(', 'single-ideal gain'),
           group='pipeline'),
 
     Stage('N', 'Multi-point white balance',
-          'The same colour-cast correction, but fitted to two card patches at once '
+          'The same color-cast correction, but fitted to two card patches at once '
           '— the WhiBal card’s grey and white squares — by choosing the '
-          'multipliers that land both patches on their known true colours together. '
-          'With any other card there is only one known colour, so it falls back to '
+          'multipliers that get both patches as close to their known true colors '
+          'as one correction can. The patches pull against each other, so neither '
+          'lands exactly on its known color — the brighter one pulls the fit hardest. '
+          'With any other card there is only one known color, so it falls back to '
           'the single-point correction above. (The SpyderChecker chart instead fits '
           'a full 24-patch correction and applies it to the soil pixels first.)',
           verify=_v_and(_v_multipatch(), _v_spyder_order()),
@@ -309,31 +311,31 @@ STAGES = [
     Stage('O', 'Bias correction',
           'A learned tidy-up: when this path has been tested on many other photos, '
           'its measurements are not quite true — a little too dark, a little short '
-          'of colour. A correction fitted on those other photos is then baked in '
+          'of color. A correction fitted on those other photos is then baked in '
           'here. This step is what makes this path the recommended one.',
           verify=_v_bias_cv(), group='pipeline'),
 
-    Stage('P', 'Convert to colour measurements (CIELAB)',
-          'The measured colour is written as three numbers: lightness plus two '
-          'colour-opponent numbers (L*, a*, b* — “CIELAB”, a standard colour '
+    Stage('P', 'Convert to color measurements (CIELAB)',
+          'The measured color is written as three numbers: lightness plus two '
+          'color-opponent numbers (L*, a*, b* — “CIELAB”, a standard color '
           'map, defined against standard daylight, D65). The point: the distance '
-          'between two such triples is how DIFFERENT the two colours look to a '
+          'between two such triples is how DIFFERENT the two colors look to a '
           'human eye, so everything downstream becomes simple geometry.',
           verify=_v_lab_end_to_end(), group='pipeline'),
 
     Stage('Q', 'Match to a Munsell chip',
-          'The colour is compared with every standard Munsell chip in the app’s own '
-          'list of soil colours (a Munsell chip is a numbered paint-chip colour), '
+          'The color is compared with every standard Munsell chip in the app’s own '
+          'list of soil colors (a Munsell chip is a numbered paint-chip color), '
           'and the NEAREST one wins — nearest by ΔE2000, the standard measure of '
-          'how big a colour difference looks. The comparison happens on the '
+          'how big a color difference looks. The comparison happens on the '
           'numbers, never on the chip’s written name.',
           verify=_v_snap_palette(), group='pipeline'),
 
     Stage('R', 'Accept?',
           'Is that chip close enough to trust? ΔE2000 is the standard measure of how big '
-          'a colour difference looks (invisible is nearer two). If the nearest chip '
+          'a color difference looks (invisible is nearer two). If the nearest chip '
           'is further than five of those away, the app reports no match rather than '
-          'a colour it cannot stand behind.',
+          'a color it cannot stand behind.',
           verify=_v_threshold(), group='pipeline'),
 
     Stage('S', 'Output',

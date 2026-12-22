@@ -129,8 +129,8 @@ def draw_overlay(entry, detection, iou, destination, max_edge=1000):
         draw.line(truth + [truth[0]], fill="#ff00ff", width=4)
     if detection.quad is not None:
         predicted = [(float(x * scale), float(y * scale)) for x, y in detection.quad]
-        colour = "#00dd55" if detection.accepted else "#ff9900"
-        draw.line(predicted + [predicted[0]], fill=colour, width=4)
+        color = "#00dd55" if detection.accepted else "#ff9900"
+        draw.line(predicted + [predicted[0]], fill=color, width=4)
     label = (
         f"accepted={detection.accepted}  IoU={iou:.3f}  "
         f"matches={detection.good_matches}  inliers={detection.inliers}\n"

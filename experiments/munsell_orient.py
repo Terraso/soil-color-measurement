@@ -24,7 +24,7 @@ finding these two ramps tells us which way the card is oriented, so we can map e
 square to its known Munsell value/chroma regardless of rotation/flip.
 
 (The chips also have circular holes punched through them showing the soil behind —
-so chip sampling must avoid the hole centres.)
+so chip sampling must avoid the hole centers.)
 """
 import numpy as np
 

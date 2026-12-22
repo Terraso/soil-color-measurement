@@ -23,7 +23,7 @@ does it say what image space those coordinates live in. They are NOT the photo's
 pixel space: the extents max out near 845x1261 on a 4080x3060 photo.
 
 We recover the transform from the data itself. run.json also stores
-`raw_linear_rgb` -- the un-white-balanced colour their pipeline sampled from each
+`raw_linear_rgb` -- the un-white-balanced color their pipeline sampled from each
 rect. That is a direct fingerprint of the pixel content, so we search over
 (rotation, scale) and keep whichever reproduces their own numbers best. Nothing is
 assumed about the working-image size.

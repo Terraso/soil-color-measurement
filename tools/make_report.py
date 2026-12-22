@@ -25,7 +25,7 @@ Drive URL) and writes report.html with:
   - reference × algorithm matrix
   - breakdowns by state / lighting / device
   - per-region table with source-photo links, color chips on every Munsell cell,
-    and columns for the production & candidate colours rounded to the nearest
+    and columns for the production & candidate colors rounded to the nearest
     Munsell book value.
 
 Usage: .venv/bin/python make_report.py
@@ -519,12 +519,12 @@ def pipelines_panel(W):
     return f"""
     <div class="exp">
       <h3>Color pipelines &mdash; what each one does</h3>
-      <p class="legend">Each soil region is reduced to a single colour, white-balanced against the reference card in frame, then (for alternate) bias-corrected and rounded to the nearest Munsell book chip. Steps per pipeline:</p>
+      <p class="legend">Each soil region is reduced to a single color, white-balanced against the reference card in frame, then (for alternate) bias-corrected and rounded to the nearest Munsell book chip. Steps per pipeline:</p>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <div style="flex:1;min-width:250px;border:1px solid #e2e2e2;border-radius:10px;padding:14px 16px">
           <h4 style="margin:0 0 6px">Production <span class="note">(current app)</span></h4>
           <ol style="margin:0;padding-left:18px;font-size:13px">
-            <li>Reduce the region to its dominant colour (median-cut; the largest cluster &mdash; a mode).</li>
+            <li>Reduce the region to its dominant color (median-cut; the largest cluster &mdash; a mode).</li>
             <li>White-balance against the reference card&rsquo;s ideal value.</li>
             <li>Round to the nearest book chip.</li>
           </ol>
@@ -543,7 +543,7 @@ def pipelines_panel(W):
             <li>Reduce with drop-darkest + mean.</li>
             <li>White-balance against the card (WhiBal grey + white when the white patch is tagged; other cards single-reference).
     {_whib()}</li>
-            <li>Bias-correct the colour with a learned non-linear + condition-aware map (measured &rarr; true), applied held-out.</li>
+            <li>Bias-correct the color with a learned non-linear + condition-aware map (measured &rarr; true), applied held-out.</li>
             <li>Round to the nearest book chip.</li>
           </ol>
         </div>
@@ -614,14 +614,14 @@ def recommendations_panel(rows, S):
         <tr><td>hue within one step</td><td>{S['hue_ok']:.0f}%</td></tr>
         <tr><td>exact chip (hue+value+chroma)</td><td>{S['exact']:.0f}%</td></tr>
       </table>
-      <p style="margin:4px 0">Value and chroma are usually within a step, but <b>hue is the weak axis ({S['hue_ok']:.0f}%)</b> and the exact chip matches only {S['exact']:.0f}% — good for approximate colour, not yet for exact classification keys. The distribution has a long tail (p90 {S['alt_p90']:.1f}, max {S['alt_max']:.0f}). Note the ground-truth caveat: the spectrometer is the objective truth here; the human Munsell-book readings sit {S['noise']['mean']:.2f} ΔE00 from it (n={S['noise']['n']} sample+state pairs, median {S['noise']['med']:.2f}) — that is the <i>human-reader baseline</i>, not a defect in the instrument — so this is <i>agreement with the instrument</i>.</p>
+      <p style="margin:4px 0">Value and chroma are usually within a step, but <b>hue is the weak axis ({S['hue_ok']:.0f}%)</b> and the exact chip matches only {S['exact']:.0f}% — good for approximate color, not yet for exact classification keys. The distribution has a long tail (p90 {S['alt_p90']:.1f}, max {S['alt_max']:.0f}). Note the ground-truth caveat: the spectrometer is the objective truth here; the human Munsell-book readings sit {S['noise']['mean']:.2f} ΔE00 from it (n={S['noise']['n']} sample+state pairs, median {S['noise']['med']:.2f}) — that is the <i>human-reader baseline</i>, not a defect in the instrument — so this is <i>agreement with the instrument</i>.</p>
 
       <h4 style="margin:10px 0 4px">To make it trustworthy / classification-grade</h4>
       <ol>
         <li><b>Validate on new phones</b> — the model breakdown shows accuracy swings by device (iPhone 12 ~{m('model','iPhone 12'):.1f}, rare/new phones far worse) and the correction is tuned on two dominant phones. Hold out a new phone family before trusting cross-device numbers.</li>
         <li><b>Attack the hue axis</b> — hue is only {S['hue_ok']:.0f}% within a step; that is the main barrier to exact-chip classification.</li>
         <li><b>Independent validation</b> (new soils + devices + observers), pre-registered — the current numbers are tuned-on-test.</li>
-        <li><b>Calibrated ground truth</b> (colorimeter + ≥2 observers) — everything hinges on knowing the true colour.</li>
+        <li><b>Calibrated ground truth</b> (colorimeter + ≥2 observers) — everything hinges on knowing the true color.</li>
       </ol>
     </div>"""
 
@@ -696,10 +696,10 @@ def limitations_panel(rows, S):
       <h4 style="margin:14px 0 4px">1. The ground truth is the weak link</h4>
       <ul>
         <li>Primary truth is the <b>spectrometer</b> (the instrument’s own L*a*b*, used directly — zero
-            colour-space conversions). Where there is no reading we fall back to the human Munsell-book
+            color-space conversions). Where there is no reading we fall back to the human Munsell-book
             determination, and visual Munsell determination is itself noisy and lighting-dependent
             (<a href="https://digitalcommons.unl.edu/cgi/viewcontent.cgi?article=2422&context=natrespapers">Turk 2020</a>;
-            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11723438/">Nodi 2025</a>: soil colour “can never be assured”).
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11723438/">Nodi 2025</a>: soil color “can never be assured”).
             A cheap color sensor beat the Munsell chart
             (<a href="https://open.clemson.edu/cgi/viewcontent.cgi?article=3372&context=all_theses">Stiglitz 2016</a>).
             We measured the gap: <b>{N['mean']:.2f} ΔE00</b> between book and instrument
@@ -724,7 +724,7 @@ def limitations_panel(rows, S):
         <li><b>Our acceptance bar is ΔE00 ≤ {S['bar']:.0f}.</b> ΔE00 ≈ 1 is the just-noticeable difference
             (<a href="https://skychemi.com/color-difference-formula-delta-e/">skychemi</a>). At the other end we take
             Konica Minolta’s reading — “ΔE ≥ 3 → clearly visible difference, often unacceptable depending on
-            industry” (<a href="https://sensing.konicaminolta.eu/mi-en/colourblogtop/colour-blog/whatisdeltae">Konica Minolta</a>)
+            industry” (<a href="https://sensing.konicaminolta.eu/mi-en/colorblogtop/color-blog/whatisdeltae">Konica Minolta</a>)
             — so ≤{S['bar']:.0f} is our pass line. (Skychemi is looser, calling only &gt;5 “fundamentally different”.)
             Caveat: these published bands are stated for <b>ΔE*ab (CIE76)</b>, not the ΔE00 we report. On our
             ≤{S['bar']:.0f} bar: production {S['pass_r']:.0f}%, candidate {S['pass_c']:.0f}%,
@@ -745,7 +745,7 @@ def limitations_panel(rows, S):
             production {vs['production']:.2f}, candidate {vs['candidate']:.2f},
             candidate plus {vs['alternate']:.2f}.</li>
         <li>The bias correction buys average accuracy by shrinking extremes — low chroma comes out too
-            colourful, high chroma too grey. That is exactly where diagnostic soils live (dark organic / drainage,
+            colorful, high chroma too grey. That is exactly where diagnostic soils live (dark organic / drainage,
             light sand / saline). The cause is least-squares shrinkage with a noisy input. Fix: an
             errors-in-variables (Deming) fit, or re-expand the extremes — both judged held-out.</li>
       </ul>
@@ -884,7 +884,7 @@ def main():
 
     # reference x algorithm matrix (rounded vs truth)
     matrix = ('<h3>Reference × algorithm — rounded-to-book vs truth (mean dE00, lower = better)</h3>'
-              '<p class="legend">"Unknown" = the app would return no valid match. The app only accepts a chip that is &lt; 5 ΔE00 from the predicted colour (<code>SOIL_COLOR_SIMILARITY_THRESHOLD</code>) &mdash; that is the <i>matching</i> threshold and is separate from the &le;3 acceptance bar used to score accuracy.</p>'
+              '<p class="legend">"Unknown" = the app would return no valid match. The app only accepts a chip that is &lt; 5 ΔE00 from the predicted color (<code>SOIL_COLOR_SIMILARITY_THRESHOLD</code>) &mdash; that is the <i>matching</i> threshold and is separate from the &le;3 acceptance bar used to score accuracy.</p>'
               '<table><tr><th>Reference</th><th>n</th><th>production</th><th>candidate</th><th>alternate</th>'
               '<th>unknown (prod)</th><th>unknown (cand)</th><th>unknown (alt)</th><th>best</th></tr>')
     _acc = {'production': 'production_accepted', 'candidate': 'candidate_accepted', 'alternate': 'alternate_accepted'}
@@ -1008,7 +1008,7 @@ def main():
     a <b>learned global bias correction</b> (measured&rarr;true Lab, applied photo-grouped 5-fold CV so it&rsquo;s held-out).
     Each soil ROI is corrected against each available reference card, then <b>rounded to the nearest valid
     Munsell book value using the app&rsquo;s exact <code>munsell.js</code> method
-    (rgb255ToMhvc &rarr; mhvcToLab &rarr; &Delta;E00 vs the soil-colour palette). The primary score is
+    (rgb255ToMhvc &rarr; mhvcToLab &rarr; &Delta;E00 vs the soil-color palette). The primary score is
     <b>rounded vs truth</b>; the raw (unrounded) &Delta;E00 is also shown in the table.</p>"""
 
     def _m(field, lvl):

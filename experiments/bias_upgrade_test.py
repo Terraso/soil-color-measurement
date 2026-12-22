@@ -47,7 +47,7 @@ def tlab(s):
     return _t[s]
 
 def impr_measure(img, rois, ref_type, soil_px):
-    """The improved pipeline's PRE-bias colour for one (soil, reference)."""
+    """The improved pipeline's PRE-bias color for one (soil, reference)."""
     if ref_type == 'SpyderChecker24':
         meas = R.sample_spyder(img, rois[ref_type]['pts'])
         if meas is None: return None

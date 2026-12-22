@@ -87,7 +87,7 @@ def qc_chip(px):
     labv = np.array([lab(p) for p in px[:: max(1, len(px) // 400)]])
     med = np.median(labv, axis=0)
     d = np.sqrt(((labv - med) ** 2).sum(axis=1))
-    off = float(np.mean(d > 12.0))                       # far from this ROI's own colour
+    off = float(np.mean(d > 12.0))                       # far from this ROI's own color
 
     lum = px.mean(axis=1)
     chroma = px.max(axis=1) - px.min(axis=1)

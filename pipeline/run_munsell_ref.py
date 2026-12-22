@@ -87,12 +87,12 @@ def measure_chip(img, pts):
     soil, wrong here, where the lightest chips (8/1) ARE near-white. So we mask the
     polygon and drop the central disc instead, which is where the hole is.
 
-    This must return the cloud, not a summary colour: reduce_production and
+    This must return the cloud, not a summary color: reduce_production and
     reduce_candidate are reductions OVER a pixel distribution (median-cut dominant
-    colour, drop-the-darkest). Feeding one pre-averaged colour makes them degenerate
-    -- measured here: median-cut on a single colour returns pure black, so production
+    color, drop-the-darkest). Feeding one pre-averaged color makes them degenerate
+    -- measured here: median-cut on a single color returns pure black, so production
     predicted black for every chip and its dE00 carried no per-photo information at
-    all. See measure_card for the single-colour case."""
+    all. See measure_card for the single-color case."""
     H, W = img.shape[:2]
     mask = Image.new('L', (W, H), 0)
     ImageDraw.Draw(mask).polygon([(p['x'], p['y']) for p in pts], fill=255)
@@ -110,9 +110,9 @@ def measure_chip(img, pts):
 
 
 def measure_card(img, pts):
-    """Median colour of a reference-card ROI -> a single RGB triple.
+    """Median color of a reference-card ROI -> a single RGB triple.
 
-    The white-balance step wants one colour per card, so this one IS a summary."""
+    The white-balance step wants one color per card, so this one IS a summary."""
     px = measure_chip(img, pts)
     if px is None or len(px) == 0:
         return None

@@ -15,7 +15,7 @@ same physical chart**, so one measurement session calibrates every one of them a
 35 chips × 130 photos of validated ground truth with no human book-reading in the loop.
 It also retires the one caveat we currently carry: today the chips are treated as
 *nominal* (the printed design target), and printing tolerance plus any wear means the
-actual colour can differ. Once measured, the chart stops being secondary truth and
+actual color can differ. Once measured, the chart stops being secondary truth and
 becomes a calibrated reference for this specific artifact.
 
 *What unblocks it:* the chip annotations (need to know which swatch is which before

@@ -76,3 +76,5 @@ outputs/
 
 # ---- local safety copies of the annotations (git IS the version history) ----
 data/backups/
+# ---- timestamped code backups (not relevant to others) ----
+*.bak-*

@@ -22,9 +22,9 @@ PR #3402). Implements the app's `dominantColor` (production color-detection) exa
   1. 5-bit-per-channel histogram (32^3 bins) over the gamma-sRGB pixels.
   2. Iteratively split the largest vbox (by pixel count, ties by volume) along its
      longest axis at the median cumulative count, until 5 vboxes (or unsplittable).
-  3. Return the centroid (count-weighted bin-centre) of the LARGEST vbox.
+  3. Return the centroid (count-weighted bin-center) of the LARGEST vbox.
 
-This is the "most common colour in the ROI, ignoring a few off-tone spots."
+This is the "most common color in the ROI, ignoring a few off-tone spots."
 Inputs and output are gamma-sRGB bytes (0..255). The app's C++ gamma-decodes its
 centroid to linear because its DNG path is linear; our pipeline is sRGB end-to-end
 (as the app's JPEG path is), so we keep the centroid in sRGB — the same number the
@@ -126,7 +126,7 @@ def _split(histo, box):
 
 
 def _centroid(histo, box):
-    """Count-weighted mean of populated bins, rounded to bin centre (r<<3)+4."""
+    """Count-weighted mean of populated bins, rounded to bin center (r<<3)+4."""
     sR = sG = sB = sN = 0
     for (r, g, b), n in histo.items():
         if not (box.r1 <= r <= box.r2 and box.g1 <= g <= box.g2 and box.b1 <= b <= box.b2):
@@ -137,11 +137,11 @@ def _centroid(histo, box):
         sN += n
     if sN == 0:
         return (0.0, 0.0, 0.0)
-    return (sR / sN, sG / sN, sB / sN)   # float centroid (C++ LinearRgbF is float; the 5-bit bin centres stay as the app does)
+    return (sR / sN, sG / sN, sB / sN)   # float centroid (C++ LinearRgbF is float; the 5-bit bin centers stay as the app does)
 
 
 def dominant_srgb(pixels):
-    """App-faithful dominant colour (MedianCut.cpp). pixels: (N,3) gamma-sRGB 0..255.
+    """App-faithful dominant color (MedianCut.cpp). pixels: (N,3) gamma-sRGB 0..255.
     Returns (R,G,B) gamma-sRGB bytes — the centroid of the largest median-cut vbox."""
     px = np.asarray(pixels, float)
     if px.ndim != 2 or px.shape[0] == 0:

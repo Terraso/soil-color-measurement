@@ -17,11 +17,11 @@ _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)
 from paths import DATA, OUT, ROOT  # noqa
 """(b) Score the per-(value,chroma) color-bias correction on the actual SOIL ROIs.
 
-The bias surface is fit on the Munsell-sheet chips (known colours). We then apply it to
+The bias surface is fit on the Munsell-sheet chips (known colors). We then apply it to
 the soil measurements from results.csv and measure the held-out-style improvement:
-does correcting each soil by its colour's bias improve the snapped dE00 vs. the soil's
+does correcting each soil by its color's bias improve the snapped dE00 vs. the soil's
 ground-truth Munsell? Uses the soil's PREDICTED (value,chroma) for the bias lookup (the
-realistic in-practice case — we don't know the true colour ahead of time)."""
+realistic in-practice case — we don't know the true color ahead of time)."""
 import csv, json, os
 from collections import defaultdict
 import numpy as np

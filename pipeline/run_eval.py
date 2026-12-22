@@ -111,7 +111,7 @@ SPECTRO_RAW_GID = '636496465'   # "Spectro Raw" tab: per-reading L*a*b* + per-sa
 def load_spectro_lab():
     """(sample_id, state) -> {'lab': (L*,a*,b*), 'munsell': rounded spec or ''}
     straight from the spectrometer's own L*a*b* in the Sheet's "Spectro Raw" tab.
-    Using these directly means the spectro truth needs ZERO colour-space conversions."""
+    Using these directly means the spectro truth needs ZERO color-space conversions."""
     try:
         txt = _fetch_sheet_csv(SPECTRO_RAW_GID)
     except Exception:
@@ -251,11 +251,11 @@ def frame_clip_frac(arr):
     a = np.asarray(arr).astype('uint8')
     return float(np.mean(a.max(axis=2) >= 254))
 
-# Capture-damage gate: exclude from bias-correction *fitting* measurements whose colour
+# Capture-damage gate: exclude from bias-correction *fitting* measurements whose color
 # is unrecoverable (blown highlights). Non-circular: clipping is measurable without the
-# true soil colour. Inherently-hard-but-valid soils (very bright/dark) are NOT gated —
+# true soil color. Inherently-hard-but-valid soils (very bright/dark) are NOT gated —
 # that is exactly what the correction is for. thresholds chosen on physical grounds
-# (>=2% of soil pixels hard-clipped = measurable colour loss), validated held-out.
+# (>=2% of soil pixels hard-clipped = measurable color loss), validated held-out.
 CLIP_SOIL_GATE = 0.02
 CLIP_FRAME_GATE = 0.03
 
@@ -289,7 +289,7 @@ def extract_pixels(path, pts):
 # --------------------------------------------------------------- reductions
 def reduce_production(px):
     """App-faithful reduction: the app's `dominantColor` (MedianCut.cpp, PR #3402) —
-    median-cut(5) -> centroid of the largest vbox = the dominant / most-common colour
+    median-cut(5) -> centroid of the largest vbox = the dominant / most-common color
     in the ROI. Replaces the earlier PIL MEDIANCUT approximation (which diverged from
     the app by ~7 dE00)."""
     if len(px) == 0:
@@ -763,7 +763,7 @@ def main():
                     # Same-light matching: a tagged-light soil is only corrected by a
                     # reference in the SAME light (a ref lit differently would correct for
                     # the wrong illuminant -> invalid). Blank-light soil keeps the old
-                    # "any ref" behaviour; a blank-light ref is unverified, so it is only
+                    # "any ref" behavior; a blank-light ref is unverified, so it is only
                     # usable for blank-light soils (never guessed onto a tagged soil).
                     _ref_light = ref_roi.get('light') if isinstance(ref_roi, dict) else None
                     if roi_light and _ref_light != roi_light:
@@ -834,7 +834,7 @@ def main():
                     out['production_rgb'] = ','.join(str(int(v)) for v in corr['production']) if corr.get('production') is not None else ''
                     out['candidate_rgb'] = ','.join(str(int(v)) for v in corr['candidate']) if corr.get('candidate') is not None else ''
                     # capture damage = blown highlights on the soil or the whole frame
-                    # (colour unrecoverable). ref_clip is NOT predictive -> dropped.
+                    # (color unrecoverable). ref_clip is NOT predictive -> dropped.
                     _sc = out['soil_clip'] if out['soil_clip'] != '' else 0.0
                     _fc = out['frame_clip'] if out['frame_clip'] != '' else 0.0
                     out['overexposed'] = 'TRUE' if capture_damaged(_sc, _fc) else ''

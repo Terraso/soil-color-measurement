@@ -22,7 +22,7 @@ clipping erased the grain) from a genuinely-pale clay (bright but still textured
 
 Brightness alone can't (both read ~255). Candidates computed on the soil ROI crop:
   clip_any   : frac pixels with ANY channel >=254  (the current, over-broad gate)
-  clip_all   : frac pixels with ALL channels >=250 (saturated / pure white = colour lost)
+  clip_all   : frac pixels with ALL channels >=250 (saturated / pure white = color lost)
   flat_clip  : frac pixels in a solid 3x3 clipped block (contiguous blown region; ignores
                isolated specular specks and pale-clay grain)  <-- the texture-loss idea
   bright_std : std of luminance among bright pixels (blown=flat ~0, pale clay=grainy >0)

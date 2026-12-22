@@ -14,7 +14,7 @@
 # along with this program. If not, see https://www.gnu.org/licenses/.
 """Offline WhiBal card location using SIFT matching and a planar homography.
 
-This module deliberately stops at locating the card. Patch geometry and colour
+This module deliberately stops at locating the card. Patch geometry and color
 measurement are separate, deterministic steps built on the returned quadrilateral.
 """
 from dataclasses import asdict, dataclass, field
@@ -40,8 +40,8 @@ def order_quad(points: Sequence[Sequence[float]]) -> Quad:
     if len(set(int(i) for i in indices)) == 4:
         return pts[indices].astype(np.float32)
 
-    centre = pts.mean(axis=0)
-    angles = np.arctan2(pts[:, 1] - centre[1], pts[:, 0] - centre[0])
+    center = pts.mean(axis=0)
+    angles = np.arctan2(pts[:, 1] - center[1], pts[:, 0] - center[0])
     ordered = pts[np.argsort(angles)]
     start = int(np.argmin(ordered.sum(axis=1)))
     ordered = np.roll(ordered, -start, axis=0)
@@ -78,12 +78,12 @@ def quad_edge_lengths(points: Sequence[Sequence[float]]) -> List[float]:
 
 
 def shrink_quad(points: Sequence[Sequence[float]], factor: float) -> Quad:
-    """Move a region's corners toward its centre to avoid patch edges."""
+    """Move a region's corners toward its center to avoid patch edges."""
     if not 0 < factor <= 1:
         raise ValueError("Shrink factor must be in (0, 1]")
     quad = np.asarray(points, dtype=np.float32).reshape(4, 2)
-    centre = quad.mean(axis=0)
-    return (centre + (quad - centre) * factor).astype(np.float32)
+    center = quad.mean(axis=0)
+    return (center + (quad - center) * factor).astype(np.float32)
 
 
 @dataclass

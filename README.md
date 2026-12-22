@@ -1,7 +1,7 @@
-# Soil Colour Measurement
+# Soil Color Measurement
 
 **What this is:** an evaluation harness that measures how accurately a photo of
-soil is turned into a Munsell colour. The LandPKS app does this
+soil is turned into a Munsell color. The LandPKS app does this
 conversion today with a "production" pipeline; this repo measures how wrong it
 is, and evaluates better pipelines against the same photos.
 
@@ -46,18 +46,18 @@ open outputs/report.html
 
 ## The three pipelines
 
-Each soil region is reduced to one colour, white-balanced against the reference
+Each soil region is reduced to one color, white-balanced against the reference
 card in the same frame, then rounded to the nearest Munsell book chip. All
 ΔE2000 is computed in **one** colour-science pipeline (CIE / D65), so every
 number is traceable and internally consistent.
 
 | | what it is | where it stands |
 |---|---|---|
-| **production** | the current app: median-cut into 5 colour groups, take the largest (the mode), single-reference white balance | the baseline |
-| **candidate** | same, but discard the darkest colour group before averaging (kills shadow contamination) | modest gain |
+| **production** | the current app: median-cut into 5 color groups, take the largest (the mode), single-reference white balance | the baseline |
+| **candidate** | same, but discard the darkest color group before averaging (kills shadow contamination) | modest gain |
 | **candidate plus** | candidate + multi-patch white balance (WhiBal grey + white) + a learned non-linear bias correction (measured → true, applied held-out) | large gain; recommended |
 
-Acceptance bar: ΔE2000 ≤ 3 is a "clearly visible" colour difference. None of
+Acceptance bar: ΔE2000 ≤ 3 is a "clearly visible" color difference. None of
 the pipelines clear it reliably yet; candidate plus gets closest. Current
 numbers are computed at generation time — see `outputs/report.html`, never
 quoted by hand.
@@ -66,9 +66,9 @@ quoted by hand.
 
 | folder | what's in it |
 |---|---|
-| `pipeline/` | the scoring harness — `run_eval.py` is the entry point; the colour maths (`mediancut.py`, white balance, Lab) lives here |
+| `pipeline/` | the scoring harness — `run_eval.py` is the entry point; the color maths (`mediancut.py`, white balance, Lab) lives here |
 | `tools/` | everything that builds artifacts: `sync_photos.py` (the photo fetch), `make_pipeline_viz.py` (the pipeline diagram), the dashboard generators, the annotation tool's generator, the auto-taggers |
-| `data/` | `manifest.csv` (one row per photo), `annotations.json` (hand-drawn measurement regions — precious, backed up before any write), `roi_types.json` (reference-card ideal colours), `library.xlsx` |
+| `data/` | `manifest.csv` (one row per photo), `annotations.json` (hand-drawn measurement regions — precious, backed up before any write), `roi_types.json` (reference-card ideal colors), `library.xlsx` |
 | `outputs/` | generated dashboards + `results.csv` — `report.html`, `pipeline.html` (the stage-by-stage pipeline diagram), `scenario.html`, `calibration.html`, `bias_viz.html` |
 | *(root files)* | `annotate.html` (the ROI annotation tool — sits at the root so `photos/` resolves), `flagged.html`, `paths.py` (shared directory setup) |
 | `docs/` | pipeline flowcharts, bias/robustness proposals, future work, the WhiBal baseline |
@@ -92,7 +92,7 @@ quoted by hand.
 ## Offline WhiBal saved-photo prototype
 
 A separate OpenCV baseline locates WhiBal cards and extracts their grey, black,
-and white patch colours without a trained model or network access:
+and white patch colors without a trained model or network access:
 
 ```bash
 make whibal-test

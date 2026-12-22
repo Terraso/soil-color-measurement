@@ -19,9 +19,9 @@ from paths import DATA, OUT, ROOT  # noqa
 """
 Capture-quality signals -> "what makes a photo bad".
 
-Computes quality signals that are measurable WITHOUT knowing the true soil colour
+Computes quality signals that are measurable WITHOUT knowing the true soil color
 (so they can gate / down-weight the bias correction without circularity):
-  - soil_clip  : fraction of soil ROI pixels hard-clipped (blown highlights) — colour lost
+  - soil_clip  : fraction of soil ROI pixels hard-clipped (blown highlights) — color lost
   - soil_lum   : mean soil-ROI luminance (very dark / very bright = harder)
   - blur       : Laplacian variance of the soil ROI / full frame (low = out of focus)
   - frame_clip : fraction of the WHOLE frame clipped (over-exposed scene)

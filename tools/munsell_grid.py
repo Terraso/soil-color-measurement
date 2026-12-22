@@ -20,7 +20,7 @@ rows actually share a y -- comparing y against row medians on a tilted chart (wh
 did first) reports correct ROIs as errors.
 
 Uses experiments/munsell_orient.py, which finds the orientation from the chart's
-lightness and saturation ramps. No colour truth needed, so this catches misplaced
+lightness and saturation ramps. No color truth needed, so this catches misplaced
 ROIs regardless of chip brightness or punch-hole overlap.
 
 Usage: .venv/bin/python tools/munsell_grid.py

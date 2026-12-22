@@ -95,7 +95,7 @@ def load_ideals():
         return {}
 
 
-def load_roi_colours():
+def load_roi_colors():
     p = os.path.join(DATA, 'roi_types.json')
     try:
         return {t['name']: t.get('color') or '#888' for t in json.load(open(p))}
@@ -108,7 +108,7 @@ def load_annotations():
     p = os.path.join(DATA, 'annotations.json')
     if not os.path.exists(p):
         return {}
-    colours = load_roi_colours()
+    colors = load_roi_colors()
     wanted = {t for _, types in REF_OPTIONS for t in types}
     out = {}
     for fn, e in json.load(open(p)).items():
@@ -122,12 +122,12 @@ def load_annotations():
             if v.get('role') == 'soil':
                 soils.append({'name': key, 'sample': v.get('sample') or '',
                               'state': v.get('state') or '', 'light': v.get('light') or '',
-                              'color': colours.get('Soil', '#c8a87c'), 'pts': pts})
+                              'color': colors.get('Soil', '#c8a87c'), 'pts': pts})
             else:
                 typ = v.get('type') or key
                 if typ not in wanted:
                     continue              # SpyderChecker, Munsell sheet/chips: not selectable
-                refs.append({'type': typ, 'color': colours.get(typ, '#888'), 'pts': pts})
+                refs.append({'type': typ, 'color': colors.get(typ, '#888'), 'pts': pts})
         if refs or soils:
             out[fn] = {'refs': refs, 'soils': soils}
     return out
@@ -210,7 +210,7 @@ def collect_esamples(registry):
 
 # ---- J/K/L/M visuals: the reduction, from the working array -------------------
 # Per photo per ROI: the median-cut(5) decomposition (all boxes, counts and
-# centroids, using the harness's own mediancut helpers) plus the RESULT colours
+# centroids, using the harness's own mediancut helpers) plus the RESULT colors
 # of both reducers (run_eval.reduce_production / reduce_candidate on the real
 # working-array pixels). Cached in outputs/roi_stats.json, incremental.
 ROISTATS = os.path.join(OUT, 'roi_stats.json')
@@ -352,7 +352,7 @@ def collect_crops(registry):
                 Image.fromarray(crop).convert('RGB').save(os.path.join(CROPDIR, fn), quality=85, optimize=True)
                 # the honest >250 drop: where pixels are actually dropped, write a
                 # transparent PNG variant so the card shows through (not a card
-                # colour guess) -- elsewhere the JPEG is reused as-is
+                # color guess) -- elsewhere the JPEG is reused as-is
                 hfile = None
                 if crop.size:
                     over = np.all(crop > 250, axis=2)
@@ -375,7 +375,7 @@ def collect_crops(registry):
 # the raw route, plus one tracked pixel through the sequence. Flaw fixes from the
 # handover: (a) the tracked pixel is a mid-bright one (a darker pixel clips to 0
 # at black level and stays 0 -- noted in a footnote); (b) the middle image is
-# brightened for display ONLY and labelled as such. Every value comes from the
+# brightened for display ONLY and labeled as such. Every value comes from the
 # harness's own decode (run_eval.decode_raw_srgb's rawpy call).
 BTRIO = os.path.join(OUT, 'b_trio.json')
 
@@ -505,7 +505,7 @@ def side_by_side_table():
         ('White balance', 'gain &rarr; 1 card ideal', 'gain &rarr; 1 card ideal',
          '<b>multi-patch least-squares</b> (WhiBal grey+white) else 1 ideal'),
         ('Bias correction', 'none', 'none', '<b>learned Lab&rarr;Lab, held-out</b>'),
-        ('Colour space', 'Lab (D65)', 'Lab (D65)', '<b>Lab (D65), end to end</b>'),
+        ('Color space', 'Lab (D65)', 'Lab (D65)', '<b>Lab (D65), end to end</b>'),
         ('Snap to book chip', '&Delta;E00 &lt; 5', '&Delta;E00 &lt; 5', '&Delta;E00 &lt; 5'),
         ('Mean rounded &Delta;E00', '10.16', '9.33', '<b>5.71</b>'),
     ]
@@ -615,7 +615,7 @@ def build():
 
 TEMPLATE = r'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Soil colour pipelines — stage by stage</title>
+<title>Soil color pipelines — stage by stage</title>
 <style>
   body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;background:#f6f7f5;color:#1a1a1a}
   header{background:#173d2c;color:#fff;padding:18px 26px}
@@ -701,13 +701,13 @@ TEMPLATE = r'''<!doctype html>
          border:1px solid #111;box-sizing:border-box}
   /* the ROI-crop plate: a contrasting backdrop with a margin ring, instead
      of a border -- a border frames a square but never lifts a WHITE patch off
-     the card; the dark plate contrasts with every patch colour */
+     the card; the dark plate contrasts with every patch color */
   .ecrop.eplate{border:0;background:#443f38}
   /* left/top pinned: an abs-positioned img with auto offsets lands at its static
      position (~66px right here), which shifted every crop and cut off ROI edges */
   .ecrop img{position:absolute;left:0;top:0}
   .ecrop svg{position:absolute;left:0;top:0}
-  /* reduction visuals (J/K/L/M): histogram bars, box colours, result square */
+  /* reduction visuals (J/K/L/M): histogram bars, box colors, result square */
   .hrow{display:flex;flex-direction:column;gap:9px;align-items:flex-start;width:100%}
   .hbars{display:flex;gap:10px;align-items:flex-end;min-height:82px;padding-top:14px}
   .hbar{position:relative;border-radius:3px 3px 0 0;flex:none}
@@ -748,7 +748,7 @@ TEMPLATE = r'''<!doctype html>
   .foot{margin-top:10px;font-size:11px;color:#7d857f}
 </style></head><body>
 <header>
-  <h1>Soil colour pipelines &mdash; stage by stage</h1>
+  <h1>Soil color pipelines &mdash; stage by stage</h1>
   <div class="sub">Every stage is checked against <code>run_eval.py</code>; routes not taken are greyed in the flow and omitted from the stages.</div>
   <div class="pick">
     <div><label for="startSel">Process beginning</label><select id="startSel">
@@ -878,7 +878,7 @@ function drawCapture() {
   const wantRef = refSel.value, wantState = stateSel.value;
   // Thin but distinct boundaries: reference ROIs black, soil ROIs white (temporary
   // scheme). Stroke widths are in IMAGE units -- /300 keeps them ~2px on screen at the
-  // 600px capture width. The two colours sit on their natural contrast: cards are
+  // 600px capture width. The two colors sit on their natural contrast: cards are
   // light (black reads), soil is dark (white reads).
   const sw = Math.max(rec.w, rec.h) / 300;
   const poly = (pts, color) => {
@@ -998,7 +998,7 @@ function drawE() {
 // the harness's white balance (run_eval.correct / correct_gain_pairs: per-channel
 // gain in linear light toward the ideals from roi_types.json; least-squares over
 // anchors for grey+white). Measured anchors come from the display copy, so I's
-// colours are indicative -- displayed VALUES elsewhere come from the working array.
+// colors are indicative -- displayed VALUES elsewhere come from the working array.
 function roiGroups() {
   const rec = REGISTRY[fileSel.value];
   const types = REF_OPTS[refSel.value] || [];
@@ -1207,8 +1207,8 @@ function drawWB(vid, forceSingle) {
 // ---- stages J/K/L/M: the reduction, three rows ------------------------------
 // row 1: median-cut(5) histogram (bars sized by count) with the box identified
 //        (largest \u2713 for production, darkest \u2715 discarded for candidate)
-// row 2: that box's colours, with its centroid identified
-// row 3: the remaining colour as a square -- the real reducer's output
+// row 2: that box's colors, with its centroid identified
+// row 3: the remaining color as a square -- the real reducer's output
 function drawReduction(vid, which, mode) {
   const rec = REGISTRY[fileSel.value];
   const el = document.getElementById('visual' + vid);
@@ -1242,7 +1242,7 @@ function drawReduction(vid, which, mode) {
   const sw = pool.slice().sort((a, b) =>
     (0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]) - (0.2126 * b[0] + 0.7152 * b[1] + 0.0722 * b[2]))
     .map(px => `<span class="sw24" style="background:rgb(${px.join(',')})"></span>`).join('');
-  const avgLbl = mode === 'prod' ? 'average of the dominant group' : 'average of the remaining colours';
+  const avgLbl = mode === 'prod' ? 'average of the dominant group' : 'average of the remaining colors';
   el.innerHTML =
     `<div class="hrow">`
     + `<div class="hbars">${row1}</div>`
@@ -1262,11 +1262,11 @@ function drawL() {
   const rec = REGISTRY[fileSel.value];
   const el = document.getElementById('visualL');
   if (!el) return;
-  // One chart per row. The flat line under the curve IS linear light (labelled at
-  // its end, drawn in the colour being decoded, as are the curve and its landing
+  // One chart per row. The flat line under the curve IS linear light (labeled at
+  // its end, drawn in the color being decoded, as are the curve and its landing
   // points). sRGB numbers always sit ABOVE the flat line, light numbers BELOW it;
   // a band-grid collision engine keeps every number clear of lines and other
-  // numbers, with a thin leader line when it must move away. CONCRETE colours
+  // numbers, with a thin leader line when it must move away. CONCRETE colors
   // only -- theme-variable strokes resolve to `none` outside the app frame.
   const FG = '#4a3f21', DROP = '#a89e88', LEAD = '#b3a992';
   const mode = currentPipe() === 'production' ? 'prodResult' : 'candResult';
@@ -1355,7 +1355,7 @@ function drawL() {
   };
   el.innerHTML = rows.map(pr =>
     `<div class="etitle" style="margin-top:${pr[0] === 'Soil' ? 0 : 12}px">${pr[0]}</div>`
-    + (pr[1] ? chart(pr[1]) : '<div class="vhint">no colour</div>')).join('');
+    + (pr[1] ? chart(pr[1]) : '<div class="vhint">no color</div>')).join('');
 }
 
 function drawM() {
@@ -1372,7 +1372,7 @@ function drawM() {
   const ss = (rec.roistats || {})[soilKey] || {};
   const refP = rs[mode], refK = IDEALS[refKey], soilP = ss[mode];
   if (!refP || !refK || !soilP) {
-    el.innerHTML = '<div class="vhint">no reduced colours</div>';
+    el.innerHTML = '<div class="vhint">no reduced colors</div>';
     return;
   }
   const g = [0, 1, 2].map(c =>

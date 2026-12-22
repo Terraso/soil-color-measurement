@@ -223,17 +223,17 @@ main{{padding:20px 28px;max-width:700px;margin:0 auto}}
 .fig{{background:#fff;border:1px solid #e2e2e2;border-radius:10px;padding:14px;margin:16px 0}}</style></head>
 <body><header><h1>Bias correction — measured L*a*b* → true L*a*b*</h1></header><main>
 <div class="note">The learned bias map is <b>non-linear in L*, a*, b*</b> and <b>condition-aware</b> (soil state, RAW/POST, reference card).
-Below: how much it shifts a colour, as a function of where the colour sits in L*a*b* space. Shown for a representative condition
+Below: how much it shifts a color, as a function of where the color sits in L*a*b* space. Shown for a representative condition
 (dry soil, POST, WhiBal). Arrow length is amplified so small shifts are visible.</div>
 <div class="fig">{graph_value_shift()}</div>
-<div class="note">The <b>ΔL* vs L*</b> curve is the "value-dependent" part: it doesn't shift every colour by the same amount — dark and light
-colours are pulled toward the middle (mid-tones barely move). That&rsquo;s partly a real bias correction and partly regression-to-the-mean (extreme
+<div class="note">The <b>ΔL* vs L*</b> curve is the "value-dependent" part: it doesn't shift every color by the same amount — dark and light
+colors are pulled toward the middle (mid-tones barely move). That&rsquo;s partly a real bias correction and partly regression-to-the-mean (extreme
 measurements are partly noise). The far ends are also where we have the least data, so treat them as extrapolation.</div>
 <div class="fig">{graph_chroma_shift()}</div>
 <div class="fig">{graph_cylinder()}</div>
 <div class="fig">{graph_ab_field()}</div>
-<div class="note">On the cylinder and a*b* fields, arrows show how the map shifts a colour in Lab: <b>value</b> (up/down along L*) and <b>chroma/hue</b>
-(toward a moderate chroma &mdash; low-chroma colours pushed out, high-chroma pulled in). The condition-aware part offsets the whole map per card / soil-state / RAW-vs-POST.</div>
+<div class="note">On the cylinder and a*b* fields, arrows show how the map shifts a color in Lab: <b>value</b> (up/down along L*) and <b>chroma/hue</b>
+(toward a moderate chroma &mdash; low-chroma colors pushed out, high-chroma pulled in). The condition-aware part offsets the whole map per card / soil-state / RAW-vs-POST.</div>
 </main></body></html>"""
 
 open(os.path.join(OUT, 'bias_viz.html'), 'w').write(html)

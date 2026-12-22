@@ -20,7 +20,7 @@ makes it the right instrument for (a) the value/chroma response curve and (b) a
 measurement-noise estimate from repeated shots of the same printed chip.
 
 Every chip has a punch hole through it, so measurements deliberately sample the
-coloured area OUTSIDE the hole.
+colored area OUTSIDE the hole.
 
 Layout is the official 2009 Revision 7.5YR page (verified against
 https://soils.uga.edu/files/2016/08/Munsell.pdf, page 4, and against our own photos):
@@ -164,7 +164,7 @@ def fit_lattice(holes, rect):
 
 # ---------------------------------------------------------------- measuring
 def measure_chip(rect, cx, cy, r):
-    """Median RGB of the coloured area AROUND the hole (never inside it)."""
+    """Median RGB of the colored area AROUND the hole (never inside it)."""
     a = np.asarray(rect.convert('RGB')).astype(float)
     H, W = a.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W]
@@ -181,7 +181,7 @@ def _rgb_to_lab(rgb):
 
 
 # ---------------------------------------------------------------- driver
-def analyse(path, quad):
+def analyze(path, quad):
     from PIL import Image
     rect = rectify(Image.open(path).convert('RGB'), quad)
     holes = find_holes(rect)
@@ -254,7 +254,7 @@ if __name__ == '__main__':
     ann = json.load(open(os.path.join(root, 'data', 'annotations.json')))
     match = resolve_photo(root, a.photo)
     quad = ann[match]['rois']['Munsell 7.5 YR']['pts']
-    r = analyse(a.photo, quad)
+    r = analyze(a.photo, quad)
     print(f'photo: {match}')
     print(f'holes found: {r["n_holes"]}   chips: {len(r["chips"])} of {N_CHIPS}   '
           f'(detector saw {r.get("detected", 0)} of them; rest filled from the lattice)')

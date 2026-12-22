@@ -17,9 +17,9 @@ _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)
 from paths import DATA, OUT, ROOT  # noqa
 """Per-(value,chroma) color-bias surface from the Munsell sheets, validated held-out.
 
-Each Munsell-chart square is a KNOWN soil colour (nominal Munsell value/chroma) with a
-MEASURED colour from the photo. The signed residual (measured - known, in Lab) is the
-pipeline's color BIAS at that colour. We learn the bias as a function of (value, chroma)
+Each Munsell-chart square is a KNOWN soil color (nominal Munsell value/chroma) with a
+MEASURED color from the photo. The signed residual (measured - known, in Lab) is the
+pipeline's color BIAS at that color. We learn the bias as a function of (value, chroma)
 and correct new measurements toward the nearest chip's bias — applied before snapping.
 
 Validated held-out: fit the bias surface on half the sheets, measure the dE00 improvement

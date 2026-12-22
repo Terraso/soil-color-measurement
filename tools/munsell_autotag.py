@@ -33,7 +33,7 @@ Pipeline
 Orientation signals, strongest first (a vote; ambiguity -> flag for review):
   * the hue TAB sticks out of one edge of the sheet, and that edge is the RIGHT side
   * the sparse corner: the chips missing from the grid leave one corner bare card
-  * colour monotonicity: value falls across the value axis, chroma rises across the other
+  * color monotonicity: value falls across the value axis, chroma rises across the other
 Everything is scored, and the photo is flagged for review unless one rotation wins
 clearly. Silent wrong labels would poison the calibration downstream, so we would
 rather ask.
@@ -57,7 +57,7 @@ sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
 from munsell_charts import rectify, order_quad, VALUES, CHROMAS, PRESENT  # noqa: E402
 
 
-def normalise_quad(quad):
+def normalize_quad(quad):
     """Corner order so the sheet's long edge always maps to the frame's width.
 
     order_quad gives TL,TR,BR,BL, but which side of the drawn polygon is "the long
@@ -80,7 +80,7 @@ def rectify_ex(img, quad, size=(1400, 900)):
         img = Image.fromarray(np.asarray(img))
     W, H = size
     dst = np.array([[0, 0], [W, 0], [W, H], [0, H]], float)
-    src = normalise_quad(quad)
+    src = normalize_quad(quad)
     A, B = [], []
     for (u, v), (x, y) in zip(dst, src):
         A.append([u, v, 1, 0, 0, 0, -x * u, -x * v]); B.append(x)
@@ -92,7 +92,7 @@ def rectify_ex(img, quad, size=(1400, 900)):
 
 
 def to_rect_norm(invH, pts, size):
-    """image px -> normalised rectified (u, v) in 0..1"""
+    """image px -> normalized rectified (u, v) in 0..1"""
     W, H = size
     out = []
     for p in pts:
@@ -332,11 +332,11 @@ def detect_rotation(rect, grid, empty):
 
     The decisive signal is the PUNCH HOLES. Every chip has one, the bare cells have
     none, and the missing chips follow the chart's asymmetric presence pattern -- so
-    where the holes fall tells us the rotation far more reliably than colour does.
+    where the holes fall tells us the rotation far more reliably than color does.
 
     For each candidate rotation the detected holes are mapped into the chart's frame
     and we ask: do they land on the 35 cells that should have chips, and stay off the
-    7 that should be bare card? Colour monotonicity is only a tie-breaker."""
+    7 that should be bare card? Color monotonicity is only a tie-breaker."""
     from munsell_charts import find_holes
     W, H = rect.size
     holes = [(x / W, y / H) for x, y, _ in find_holes(rect)]
@@ -348,14 +348,14 @@ def detect_rotation(rect, grid, empty):
     scores, detail = [], []
     for k in range(4):
         # rotate the GRID (same convention as placement) and match the holes to it.
-        # The chip ROIs are drawn a little off the hole centres, so we FIT OUT the
+        # The chip ROIs are drawn a little off the hole centers, so we FIT OUT the
         # global shift first -- that makes the match invariant to where exactly the
         # annotator drew, while the lattice PATTERN still has to line up.
         cells = [_rot(b, k) for b in grid.values()]
-        centres = [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in cells]
-        if not holes or not centres:
+        centers = [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in cells]
+        if not holes or not centers:
             scores.append(0.0); detail.append((0, 0)); continue
-        P = np.array(holes); C = np.array(centres)
+        P = np.array(holes); C = np.array(centers)
 
         def nearest(pts):
             d = ((pts[:, None, 0] - C[None, :, 0]) ** 2 + (pts[:, None, 1] - C[None, :, 1]) ** 2)
@@ -373,7 +373,7 @@ def detect_rotation(rect, grid, empty):
                       if any(abs(q[0] - ((b[0]+b[2])/2 + off[0])) < 0.055 and
                              abs(q[1] - ((b[1]+b[3])/2 + off[1])) < 0.055 for q in Q))
         s = -60.0 * rms + 0.6 * on_chip - 1.5 * on_bare - 40.0 * float(np.hypot(*off))
-        if len(holes) < 12:                   # no usable holes -> fall back to colour
+        if len(holes) < 12:                   # no usable holes -> fall back to color
             s += 0.35 * score_orientation({(v, c): _sample(rect, _rot(grid[chip_key(v, c)], k))
                                            for v in VALUES for c in CHROMAS
                                            if chip_key(v, c) in grid})
@@ -390,7 +390,7 @@ def detect_rotation(rect, grid, empty):
 def measure(rect, bbox):
     """Median RGB of the chip area, with the punch hole excluded.
 
-    The hole is the darkest/most-textured disc at the centre of a chip; sampling the
+    The hole is the darkest/most-textured disc at the center of a chip; sampling the
     bbox minus a central disc keeps it out of the measurement."""
     a = np.asarray(rect.convert('RGB')).astype(float)
     H, W = a.shape[:2]
@@ -471,7 +471,7 @@ def _lab(rgb):
 
 
 def clean_cell(a, bbox, frac=0.56):
-    """The punch hole sits at the cell centre, so the clean chip area is off-centre.
+    """The punch hole sits at the cell center, so the clean chip area is off-center.
     Try the four corner sub-windows and keep the least contaminated one."""
     H, W = a.shape[:2]
     u0, v0, u1, v1 = bbox
@@ -509,7 +509,7 @@ def _steps(lab, win):
 
 
 def crossing(a, box, win=4, span=130):
-    """The largest colour discontinuity lying INSIDE the box, and the nearest one
+    """The largest color discontinuity lying INSIDE the box, and the nearest one
     just OUTSIDE it. -> (inside_step, inside_at, outside_step, outside_at)
 
     A box sitting wholly on one chip is uniform, so the biggest step inside it is
@@ -758,7 +758,7 @@ def flag_missing():
 def flag_soil_sheets():
     """Mark every photo with BOTH a Munsell sheet and at least one soil ROI.
 
-    These carry the real measurement content -- the chart anchors the colour and the
+    These carry the real measurement content -- the chart anchors the color and the
     soil is what we are actually measuring -- so a misplaced chip silently corrupts
     the reading. The auto-tagger does not reliably set the flag itself: 19 of 129 such
     photos escaped it, which is exactly the gap this closes.
