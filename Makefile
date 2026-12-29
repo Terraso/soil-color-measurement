@@ -22,7 +22,7 @@
 
 PY := .venv/bin/python
 
-.PHONY: setup sync eval report pipeline-viz require-photos ablations autotag autotag-fill autotag-one autotag-watch autotag-munsell autotag-munsell-one flag-munsell-missing flag-munsell-soil pipeline-viz tests whibal-baseline whibal-test all clean
+.PHONY: setup sync eval report pipeline-viz require-photos ablations autotag autotag-fill autotag-one autotag-watch autotag-munsell autotag-munsell-one flag-munsell-missing flag-munsell-soil pipeline-viz tests whibal-baseline whibal-test all clean native
 
 setup:
 	python3 -m venv .venv
@@ -115,3 +115,8 @@ require-photos:
 	  echo "photos/ is empty -> running make sync (fetches the photo library)..."; \
 	  $(PY) tools/sync_photos.py; \
 	fi
+
+# Fetch the native-color-core mac CLI (pinned by native-core.version) so
+# offline decode runs the same compiled C++ as the Android app.
+native:
+	bash tools/fetch-native-cli.sh

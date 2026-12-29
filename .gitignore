@@ -76,3 +76,6 @@ outputs/
 
 # ---- local safety copies of the annotations (git IS the version history) ----
 data/backups/
+
+# native-color-core artifacts fetched by `make native`
+vendor/
